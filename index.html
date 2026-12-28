@@ -62,13 +62,13 @@ function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
   for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const s=part(ox+i*W+W/2,y+H+.01,oz+k*W+W/2,W-.5,.22,W-.5,l===floors-1?'roof':'concrete',90);for(const d of [[i,k],[i+1,k],[i,k+1],[i+1,k+1]])link(s,cols[d])}}}
 function prop(list){let prev;for(const a of list){const p=part(...a,{prop:true});if(prev)link(prev,p);else p.anchored=true;prev=p}}
 function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groundDecor.visible=false;if(!model){total=0;dirty=false;return}buildModel()}
-const PLAYER_RADIUS=.36,PLAYER_EYE=1.25;const player=new CANNON.Body({mass:78,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
+const PLAYER_RADIUS=.23,PLAYER_EYE=.82;const player=new CANNON.Body({mass:42,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
-const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:22,r:0,size:.05,spread:.012,len:.8},
- shotgun:{name:'Shotgun',info:'Close-range burst',rate:700,speed:110,dmg:28,r:0,size:.05,spread:.07,n:10,len:.7},
- rocket:{name:'Rocket launcher',info:'Big explosion',rate:800,speed:40,dmg:220,r:6,size:.18,len:1},
- wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:200,r:2.3,size:.9,len:.6},
+const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:55,r:0,size:.05,spread:.012,len:.8},
+ shotgun:{name:'Shotgun',info:'Close-range burst',rate:700,speed:110,dmg:75,r:0,size:.05,spread:.07,n:10,len:.7},
+ rocket:{name:'Rocket launcher',info:'Big explosion',rate:800,speed:40,dmg:420,r:7.5,size:.18,len:1},
+ wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:380,r:3.5,size:.9,len:.6},
  strike:{name:'Airstrike',info:'Mark a target',rate:4000,speed:90,dmg:0,r:0,size:.12,len:.5}};
 const gun=new THREE.Group();camera.add(gun);scene.add(camera);const flash=new THREE.PointLight(0xffaa44,0,12);gun.add(flash);
 function tube(r,len,y,z,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),MATS[m]);o.rotation.x=Math.PI/2;o.position.set(0,y,z);gun.add(o)}
@@ -189,7 +189,7 @@ function prepare(root){let C=4,r=chunk(root,C);while((r.cells.size>900||r.draws>
  for(const cell of [r.ground,...r.cells.values()])for(const m of cell.keys())if(!m.userData.ready){m.userData.ready=true;m.side=THREE.DoubleSide;if(m.emissive?.getHex())m.emissiveIntensity*=2}
  const list=[...r.cells].map(([key,cell])=>{const i=key.split(',').map(Number);return makeData([...cell],new THREE.Box3(new V(...i).multiplyScalar(C),new V(...i).addScalar(1).multiplyScalar(C)))});
  return{list,ground:r.ground.size?makeData([...r.ground]):null}}
-function modelPiece(d,pos,o){const size=d.s.toArray().map(v=>Math.max(.25,Math.round(v*3.8)/4)),p=part(pos.x,pos.y,pos.z,...size,'concrete',o.gen?25:80,{d,cap:1.4,...o});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);return p}
+function modelPiece(d,pos,o){const size=d.s.toArray().map(v=>Math.max(.25,Math.round(v*3.8)/4)),p=part(pos.x,pos.y,pos.z,...size,'concrete',o.gen?18:42,{d,cap:1.4,...o});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);return p}
 // breaking a model chunk cuts its own triangles into quarters, so textures carry over
 function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,[i,j]=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=[new Map(),new Map(),new Map(),new Map()];
  g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,mid=x=>a[o+x]+a[o+S+x]+a[o+2*S+x];const list=bucket(parts[(mid(i)>0)+2*(mid(j)>0)],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
