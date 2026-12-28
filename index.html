@@ -70,11 +70,70 @@ const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,d
  wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:190,r:3.5,size:.9,len:.6},
  strike:{name:'Airstrike',info:'Mark a target',rate:4000,speed:90,dmg:0,r:0,size:.12,len:.5}};
 const gun=new THREE.Group();camera.add(gun);scene.add(camera);const flash=new THREE.PointLight(0xffaa44,0,12);gun.add(flash);
-function tube(r,len,y,z,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),MATS[m]);o.rotation.x=Math.PI/2;o.position.set(0,y,z);gun.add(o)}
-function choose(k){selected=k;gun.clear();gun.add(flash);flash.position.set(0,0,-1);const L=GUNS[k].len,fat=k==='rocket'?.11:k==='wrecking'?.14:.035;
- tube(fat,L,0,-L/2,'metal');if(k==='shotgun')tube(.035,L,-.075,-L/2,'metal');tube(fat+.015,.08,0,-L,'roof');
- for(const [w,h,d,y,z,m] of [[.1,.14,.4,-.07,.05,'metal'],[.07,.22,.09,-.22,.12,'wood'],[.06,.2,.1,-.2,-.18,'roof'],[.03,.05,.18,fat+.03,-.15,'roof']]){const o=new THREE.Mesh(boxGeo(w,h,d),MATS[m]);o.position.set(0,y,z);gun.add(o)}
- document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===k));showToast(GUNS[k].name)}
+// Modular futuristic weapon meshes: angular armor, exposed energy rails and luminous accents.
+const gunMats={
+ shell:new THREE.MeshStandardMaterial({color:0x202a35,metalness:.88,roughness:.3}),
+ edge:new THREE.MeshStandardMaterial({color:0x596b7c,metalness:.95,roughness:.22}),
+ dark:new THREE.MeshStandardMaterial({color:0x090e15,metalness:.65,roughness:.42}),
+ grip:new THREE.MeshStandardMaterial({color:0x151b22,metalness:.35,roughness:.75}),
+ glow:new THREE.MeshStandardMaterial({color:0x39d9ff,emissive:0x087caa,emissiveIntensity:3.2,metalness:.35,roughness:.22}),
+ hot:new THREE.MeshStandardMaterial({color:0xff9a43,emissive:0xa83208,emissiveIntensity:2.2,metalness:.4,roughness:.25})
+};
+function gunBox(w,h,d,x,y,z,m='shell',bevel=0){
+ const geo=bevel?new THREE.BoxGeometry(w,h,d):boxGeo(w,h,d),o=new THREE.Mesh(geo,gunMats[m]);o.position.set(x,y,z);o.castShadow=true;gun.add(o);return o
+}
+function gunTube(r,len,x,y,z,m='edge'){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),gunMats[m]);o.rotation.x=Math.PI/2;o.position.set(x,y,z);o.castShadow=true;gun.add(o);return o
+}
+function gunRail(x,y,z,len=.5){gunBox(.018,.025,len,x,y,z,'glow')}
+function buildWeapon(k){
+ const L=GUNS[k].len;
+ // Shared futuristic chassis and ergonomic grip.
+ gunBox(.22,.16,.55,0,-.015,-.32,'shell');
+ gunBox(.16,.2,.18,0,-.16,-.16,'dark');
+ gunBox(.105,.28,.13,-.035,-.22,-.12,'grip');
+ gunBox(.18,.035,.18,0,-.36,-.13,'edge');
+ gunBox(.24,.045,.2,0,.095,-.28,'edge');
+ gunBox(.09,.055,.1,0,.145,-.26,'glow');
+ gunBox(.035,.045,.32,-.125,.015,-.33,'edge');
+ gunBox(.035,.045,.32,.125,.015,-.33,'edge');
+ if(k==='rocket'){
+  gunBox(.34,.23,.48,0,.015,-.48,'shell');
+  gunTube(.105,.9,0,.02,-.88,'dark');gunTube(.13,.07,0,.02,-1.32,'edge');
+  gunTube(.075,.08,0,.02,-.42,'glow');
+  gunBox(.34,.07,.18,0,.17,-.52,'edge');gunBox(.035,.025,.62,0,.21,-.83,'glow');
+  gunBox(.12,.13,.17,0,-.19,-.48,'hot');
+ }else if(k==='wrecking'){
+  gunBox(.32,.24,.42,0,.02,-.48,'shell');
+  gunTube(.13,.72,0,.03,-.91,'dark');gunTube(.17,.1,0,.03,-1.27,'edge');
+  gunBox(.32,.08,.16,0,.17,-.55,'edge');gunRail(0,.22,-.82,.55);
+  gunBox(.16,.18,.22,0,-.18,-.49,'hot');
+ }else if(k==='shotgun'){
+  for(const x of [-.075,.075]){gunTube(.038,.92,x,.015,-.83,'dark');gunTube(.047,.08,x,.015,-1.3,'edge')}
+  gunBox(.3,.13,.38,0,.015,-.48,'shell');gunBox(.26,.06,.25,0,.12,-.5,'edge');
+  gunRail(0,.17,-.78,.68);gunBox(.09,.18,.2,0,-.17,-.53,'grip');
+ }else if(k==='strike'){
+  gunBox(.3,.22,.46,0,.025,-.47,'shell');gunBox(.12,.12,.76,0,.04,-.98,'dark');
+  gunBox(.28,.08,.26,0,.17,-.55,'edge');gunRail(0,.22,-.83,.7);
+  gunBox(.16,.12,.18,0,-.16,-.48,'hot');
+ }else{
+  gunBox(.25,.18,.42,0,.015,-.47,'shell');
+  gunTube(.045,.85,0,.015,-.9,'dark');gunTube(.065,.09,0,.015,-1.34,'edge');
+  gunRail(0,.14,-.82,.75);gunBox(.08,.11,.22,0,-.15,-.53,'hot');
+  gunBox(.035,.12,.28,-.15,.015,-.55,'glow');gunBox(.035,.12,.28,.15,.015,-.55,'glow');
+ }
+ // Top-mounted optic and side energy cells.
+ gunBox(.075,.075,.13,0,.2,-.37,'dark');
+ gunBox(.045,.018,.08,0,.245,-.37,'glow');
+ gunBox(.055,.13,.18,.16,-.045,-.38,'edge');
+ gunBox(.025,.075,.1,.16,-.045,-.38,'glow');
+}
+function choose(k){
+ selected=k;gun.clear();gun.add(flash);flash.position.set(0,0,-1);buildWeapon(k);
+ document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===k));
+ showToast(GUNS[k].name)
+}
+document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===k));showToast(GUNS[k].name)}
 $('#bottom').innerHTML=Object.entries(GUNS).map(([k,g],i)=>`<button class="weapon" data-weapon="${k}"><strong>${g.name} <span class="key">${i+1}</span></strong>${g.info}</button>`).join('');
 document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>choose(b.dataset.weapon));
 const ball=new THREE.SphereGeometry(1,12,8),tracer=new THREE.MeshBasicMaterial({color:0xffd27a});
