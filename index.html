@@ -347,7 +347,7 @@ function carveModel(p,worldPoint,radius){
  p.mesh.geometry=d.g;p.currentD=d;p.size=d.s.toArray().map(v=>Math.max(.1,v));
  rebuildModelCollision(p);
  const debrisCount=Math.min(14,removed.length);
- for(let i=0;i<debrisCount;i++){const local=removed[Math.floor(i*removed.length/debrisCount)],world=p.mesh.localToWorld(local.clone());spray(world,p.m,2,.35);if(i<5)dust(world,.18)}
+ for(let i=0;i<debrisCount;i++){const local=removed[Math.floor(i*removed.length/debrisCount)].clone().sub(d.c),world=p.mesh.localToWorld(local);spray(world,p.m,2,.35);if(i<5)dust(world,.18)}
  dirty=true;return true;
 }
 // breaking a model chunk cuts its own triangles into quarters, so textures carry over
