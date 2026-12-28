@@ -15,7 +15,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';imp
 import * as THREE from 'three';import * as CANNON from 'cannon-es';
 const $=s=>document.querySelector(s),mount=$('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8797a7);scene.fog=new THREE.Fog(0x8797a7,55,145);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,220);const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdceaff,0x39424b,2));const sun=new THREE.DirectionalLight(0xffe2bf,3);sun.position.set(-24,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+const hemisphere=new THREE.HemisphereLight(0xdceaff,0x39424b,2);scene.add(hemisphere);const sun=new THREE.DirectionalLight(0xffe2bf,3);sun.position.set(-24,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.allowSleep=true;world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.solver.tolerance=.001;
 const groundMat=new CANNON.Material('ground'),structMat=new CANNON.Material('structure'),metalMat=new CANNON.Material('metal');world.addContactMaterial(new CANNON.ContactMaterial(groundMat,structMat,{friction:.82,restitution:.06}));world.addContactMaterial(new CANNON.ContactMaterial(structMat,structMat,{friction:.68,restitution:.08}));world.addContactMaterial(new CANNON.ContactMaterial(groundMat,metalMat,{friction:.48,restitution:.32}));world.addContactMaterial(new CANNON.ContactMaterial(structMat,metalMat,{friction:.4,restitution:.24}));
 const V=THREE.Vector3,rnd=(a,b)=>a+Math.random()*(b-a),UP=new V(0,1,0);
@@ -216,7 +216,7 @@ const ao=new GTAOPass(scene,camera,innerWidth,innerHeight),hide=ao.overrideVisib
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2);composer.addPass(bloom);composer.addPass(new OutputPass());
 const LEVELS=['LOW','MEDIUM','HIGH','ULTRA'];let quality=1;
 
-const defaults={quality:1,resolution:100,ray:55,shadows:1,reflections:true,ao:true,bloom:55,view:100,debris:220};
+const defaults={quality:1,resolution:100,ray:55,shadows:1,reflections:true,ao:true,bloom:55,view:100,debris:220,time:12};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('rubble-settings')||'{}')}}catch(e){}
 let debrisLimit=settings.debris;
@@ -230,14 +230,33 @@ settingsControls.innerHTML=[
  ['ao','Ambient occlusion','check'],
  ['bloom','Bloom intensity','range',0,100,5,'%'],
  ['view','View distance','range',50,150,5,'%'],
- ['debris','Maximum loose debris','range',50,400,10,' pieces']
+ ['debris','Maximum loose debris','range',50,400,10,' pieces'],
+ ['time','Time of day','range',0,24,.25,'']
 ].map(([id,label,type,...args])=>{let control='';
  if(type==='select')control='<select id="set-'+id+'">'+args[0].map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select>';
  else if(type==='check')control='<input id="set-'+id+'" type="checkbox">';
  else control='<div><input id="set-'+id+'" type="range" min="'+args[0]+'" max="'+args[1]+'" step="'+args[2]+'"><div class="setting-value" id="val-'+id+'"></div></div>';
- return '<div class="setting-row"><label for="set-'+id+'">'+label+'<small>'+({ray:'Controls the strength of visual effects; this is not hardware ray tracing.',resolution:'Lower values improve performance on less powerful devices.',view:'Adjusts fog and camera distance.',debris:'Limits the number of simulated loose pieces.'}[id]||'')+'</small></label><div>'+control+'</div></div>';
+ return '<div class="setting-row"><label for="set-'+id+'">'+label+'<small>'+({ray:'Controls the strength of visual effects; this is not hardware ray tracing.',resolution:'Lower values improve performance on less powerful devices.',view:'Adjusts fog and camera distance.',debris:'Limits the number of simulated loose pieces.',time:'Adjusts sunlight, sky color, ambient light and city atmosphere across a 24-hour cycle.'}[id]||'')+'</small></label><div>'+control+'</div></div>';
  }).join('');
+const TIME_DAY_FOG=new THREE.Color(0xb9b4ad),TIME_NIGHT_FOG=new THREE.Color(0x10182a),TIME_DAY_HEMI=new THREE.Color(0xdceaff),TIME_NIGHT_HEMI=new THREE.Color(0x566b9c),TIME_DAY_GROUND=new THREE.Color(0x39424b),TIME_NIGHT_GROUND=new THREE.Color(0x101522),TIME_SUN=new THREE.Color(0xffffff),TIME_WARM=new THREE.Color(0xff9b68);
+function formatTimeOfDay(value){const h=THREE.MathUtils.clamp(+value||0,0,24),whole=Math.floor(h),minutes=Math.round((h-whole)*60)%60,display=whole%12||12;return display+':'+String(minutes).padStart(2,'0')+' '+(whole<12?'AM':'PM')}
+function applyTimeOfDay(){
+ const hour=THREE.MathUtils.clamp(+settings.time||0,0,24),phase=Math.sin((hour-6)/12*Math.PI),day=THREE.MathUtils.smoothstep(phase,-.18,.18),twilight=1-THREE.MathUtils.smoothstep(Math.abs(phase),0,.52),elevation=phase*1.16,azimuth=(hour-6)/24*Math.PI*2;
+ sunDir.setFromSphericalCoords(1,Math.PI/2-elevation,azimuth);
+ sky.material.uniforms.sunPosition.value.copy(sunDir);
+ sun.position.copy(sunDir).multiplyScalar(75);
+ sun.color.copy(TIME_SUN).lerp(TIME_WARM,twilight*.86);
+ sun.intensity=.035+day*4.25+twilight*.55;
+ hemisphere.color.copy(TIME_NIGHT_HEMI).lerp(TIME_DAY_HEMI,day);
+ hemisphere.groundColor.copy(TIME_NIGHT_GROUND).lerp(TIME_DAY_GROUND,day);
+ hemisphere.intensity=.16+day*.56+twilight*.14;
+ scene.fog.color.copy(TIME_NIGHT_FOG).lerp(TIME_DAY_FOG,day);
+ scene.environmentIntensity=.12+day*.73;
+ renderer.toneMappingExposure=.72+day*.12;
+ MATS.lamp.emissiveIntensity=8+(1-day)*14;
+}
 function applySettings(){
+  applyTimeOfDay();
  const q=+settings.quality,pr=Math.min(devicePixelRatio,[.65,.85,1.1,1.35][q])*(settings.resolution/100),shadow=[0,512,1024,2048][+settings.shadows];
  renderer.setPixelRatio(Math.max(.4,Math.min(2,pr)));renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(Math.max(.4,Math.min(2,pr)));composer.setSize(innerWidth,innerHeight);
  sun.castShadow=shadow>0;if(shadow){sun.shadow.mapSize.set(shadow,shadow);sun.shadow.map?.dispose();sun.shadow.map=null}
@@ -251,10 +270,10 @@ function applySettings(){
  try{localStorage.setItem('rubble-settings',JSON.stringify(settings))}catch(e){}
 }
 function syncSettings(){
- for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris']){
+ for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris','time']){
   const el=$('#set-'+k);if(!el)continue;
   if(el.type==='checkbox')el.checked=!!settings[k];else el.value=settings[k];
-  const val=$('#val-'+k);if(val)val.textContent=settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');
+  const val=$('#val-'+k);if(val)val.textContent=k==='time'?formatTimeOfDay(settings.time):settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');
  }
  applySettings();
 }
@@ -263,8 +282,8 @@ function openSettings(){syncSettings();settingsPanel.classList.add('open');if(do
 $('#settingsBtn').onclick=openSettings;
 $('#closeSettings').onclick=$('#applySettings').onclick=()=>settingsPanel.classList.remove('open');
 $('#resetSettings').onclick=()=>{settings={...defaults};syncSettings()};
-for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris']){
- const el=$('#set-'+k);el.addEventListener('input',()=>{settings[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'?+el.value:+el.value);const val=$('#val-'+k);if(val)val.textContent=settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');applySettings()});
+for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris','time']){
+ const el=$('#set-'+k);el.addEventListener('input',()=>{settings[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'?+el.value:+el.value);const val=$('#val-'+k);if(val)val.textContent=k==='time'?formatTimeOfDay(settings.time):settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');applySettings()});
  el.addEventListener('change',()=>{settings[k]=el.type==='checkbox'?el.checked:+el.value;applySettings()});
 }
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!settingsPanel.classList.contains('open')){const t=e.target;if(t instanceof HTMLElement&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();openSettings()}if(e.code==='Escape')settingsPanel.classList.remove('open')});
