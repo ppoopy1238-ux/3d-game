@@ -43,7 +43,7 @@ function part(x,y,z,sx,sy,sz,m,hp,o={}){const body=new CANNON.Body({mass:0,mater
  const mesh=new THREE.Mesh(boxGeo(sx,sy,sz),MATS[m]);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
  const p={body,mesh,m,hp,size:[sx,sy,sz],mass:Math.max(2,sx*sy*sz*8),alive:true,fixed:true,n:new Set(),anchored:false,gen:0,...o};pieces.push(p);return p}
 const link=(a,b)=>{a.n.add(b);b.n.add(a)};
-function release(p){if(!p.fixed)return;p.fixed=false;for(const q of p.n)q.n.delete(p);p.n.clear();const b=p.body;b.type=CANNON.Body.DYNAMIC;b.mass=p.mass;b.updateMassProperties();b.allowSleep=true;b.wakeUp();debris.push(p);dirty=true}
+function release(p){if(!p.fixed)return;p.fixed=false;for(const q of p.n)q.n.delete(p);p.n.clear();const b=p.body;b.type=CANNON.Body.DYNAMIC;p.mass*={glass:.4,leaf:.15,wood:.5,metal:1.5,concrete:1.3}[p.m]||1;b.mass=p.mass;b.angularDamping=.08;b.linearDamping=.02;b.sleepSpeedLimit=.25;b.sleepTimeLimit=.8;b.angularVelocity.set(rnd(-.8,.8),rnd(-.3,.3),rnd(-.8,.8));let last=0;b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal()),t=performance.now();if(v>2.5&&t-last>180){last=t;impacts.push({p,v,other:e.body})}});b.updateMassProperties();b.allowSleep=true;b.wakeUp();debris.push(p);dirty=true}
 function remove(p){if(!p.alive)return;p.alive=false;for(const q of p.n)q.n.delete(p);p.n.clear();world.removeBody(p.body);scene.remove(p.mesh);pieces.splice(pieces.indexOf(p),1);dirty=true}
 function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dust(new V(x,y,z),.6);if(g)return;
  const a=s.indexOf(Math.max(...s)),h=[...s];h[a]/=2;const b=h.indexOf(Math.max(...h));h[b]/=2;
@@ -88,7 +88,26 @@ function spawn(kind,pos,dir){const g=GUNS[kind],mesh=new THREE.Mesh(ball,kind===
 function fire(){const g=GUNS[selected],now=performance.now();if(now-lastShot<g.rate)return;lastShot=now;const dir=new V(0,0,-1).applyQuaternion(camera.quaternion),pos=camera.position.clone().addScaledVector(dir,1.2);
  for(let i=0;i<(g.n||1);i++)spawn(selected,pos,dir.clone().add(new V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(g.spread||0)).normalize());
  kick=selected==='rifle'?.04:.18;flash.intensity=8;noise(selected==='rifle'?.08:.3,.14,selected==='rifle'?1400:500);tone(110,.12,'square',.04,-60)}
-function dust(pos,s=1){if(effects.length>60)return;const m=new THREE.MeshBasicMaterial({color:0xb8ad9c,transparent:true,opacity:.4,depthWrite:false}),o=new THREE.Mesh(ball,m);o.position.copy(pos);scene.add(o);effects.push({o,m,s,age:0})}
+const soft=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');for(let i=0;i<40;i++){const x=rnd(18,46),y=rnd(18,46),r=g.createRadialGradient(x,y,0,x,y,18);r.addColorStop(0,'rgba(255,255,255,.18)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
+function dust(pos,s=1){if(effects.length>140)return;for(let i=0;i<4;i++){const m=new THREE.SpriteMaterial({map:soft,color:0xb5a996,transparent:true,depthWrite:false,rotation:rnd(0,6)}),o=new THREE.Sprite(m);o.position.copy(pos);scene.add(o);effects.push({o,m,s:s*rnd(.7,1.3),age:0,life:rnd(1.2,2.6),v:new V(rnd(-2,2)*s,rnd(.2,1.4),rnd(-2,2)*s)})}}
+const MAX=700,chips=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.12),new THREE.MeshStandardMaterial({roughness:.8}),MAX),bits=[],dummy=new THREE.Object3D(),tint=new THREE.Color();
+chips.frustumCulled=false;chips.castShadow=true;scene.add(chips);let next=0,shake=0,lastSound=0;
+for(let i=0;i<MAX;i++){dummy.scale.setScalar(0);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix);chips.setColorAt(i,tint.set(0x999999))}
+const CHIP={brick:0x8d4a38,stone:0xb8ac96,office:0x536575,concrete:0x999a96,roof:0x55585a,wood:0x6b4a30,leaf:0x3f6b32,metal:0xffa53a,red:0xa3231f,blue:0x1f4f94,yellow:0xd6a51d,glass:0xbfe8ff,lamp:0xfff2c0};
+function spray(pos,m,n,speed){for(let i=0;i<n;i++){const id=next++%MAX;bits[id]={p:pos.clone(),v:new V(rnd(-1,1),rnd(.2,1.2),rnd(-1,1)).multiplyScalar(speed),r:rnd(0,6),s:rnd(.4,1.6),life:rnd(2,5)};chips.setColorAt(id,tint.set(CHIP[m]))}chips.instanceColor.needsUpdate=true}
+const crack=tex('#000',g=>{g.clearRect(0,0,256,256);const r=g.createRadialGradient(128,128,5,128,128,110);r.addColorStop(0,'rgba(30,26,22,.7)');r.addColorStop(1,'rgba(30,26,22,0)');g.fillStyle=r;g.fillRect(0,0,256,256);g.strokeStyle='#161412';for(let i=0;i<11;i++){let x=128,y=128,a=i*.57+rnd(-.2,.2);g.lineWidth=rnd(1,4);g.beginPath();g.moveTo(x,y);for(let j=0;j<6;j++){a+=rnd(-.5,.5);x+=Math.cos(a)*19;y+=Math.sin(a)*19;g.lineTo(x,y)}g.stroke()}});
+// ponytail: cracks are decals, the ground itself does not deform
+const cracks=[],crackGeo=new THREE.PlaneGeometry(1,1);
+function decal(x,z,size){const o=new THREE.Mesh(crackGeo,new THREE.MeshBasicMaterial({map:crack,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));o.rotation.set(-Math.PI/2,0,rnd(0,6));o.position.set(x,.035+rnd(0,.005),z);o.scale.setScalar(size);scene.add(o);cracks.push(o);if(cracks.length>60){const old=cracks.shift();scene.remove(old);old.material.dispose()}}
+const impacts=[];
+function processImpacts(){for(const {p,v,other} of impacts.splice(0)){if(!p.alive)continue;const pos=new V().copy(p.body.position),heavy=Math.min(1,p.mass/80),ground=other===floorBody,now=performance.now(),near=1/(1+pos.distanceTo(camera.position)/12);
+ const low=pos.clone();low.y=Math.max(.15,low.y-Math.min(...p.size)/2);dust(low,Math.min(1.6,v*heavy*.14));spray(low,p.m,Math.min(18,v*1.5|0),v*.3);
+ if(ground&&v*heavy>3.5)decal(pos.x,pos.z,Math.min(6,v*heavy*.6));shake=Math.min(.45,shake+v*heavy*near*.025);
+ if(now-lastSound>70){lastSound=now;const g=Math.min(.3,v*heavy*near*.04);noise(.2+heavy*.4,g,p.m==='glass'?5000:120+v*25);tone(p.m==='glass'?rnd(1800,3200):p.m==='metal'?rnd(300,600):rnd(40,80),.2+heavy*.2,p.m==='metal'?'square':'sine',g*.5,-20)}
+ const q=!ground&&pieces.find(x=>x.body===other);if(q&&q.fixed&&v>5)damage(q,v*p.mass*.12,null);
+ if(p.alive&&v>(p.m==='glass'?3:9))shatter(p)}}
+function updateFx(dt){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.age+=dt;const t=e.age/e.life;if(t>=1){scene.remove(e.o);e.m.dispose();effects.splice(i,1);continue}e.v.multiplyScalar(1-dt*1.8);e.o.position.addScaledVector(e.v,dt);e.o.scale.setScalar((.5+Math.sqrt(t)*4)*e.s);e.m.opacity=.55*(1-t)*Math.min(1,e.age*12)}
+ bits.forEach((c,i)=>{if(!c||c.life<-1)return;c.life-=dt;c.v.y-=9.82*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.06){c.p.y=.06;c.v.y*=-.3;c.v.x*=.7;c.v.z*=.7}else c.r+=dt*8;dummy.position.copy(c.p);dummy.rotation.set(c.r,c.r*.7,0);dummy.scale.setScalar(c.life>0?c.s:0);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix)});chips.instanceMatrix.needsUpdate=true;shake*=Math.pow(.01,dt)}
 function hurt(pos,radius,dmg,push){for(const q of [...pieces])if(q.alive){const d=new V().copy(q.body.position).sub(pos),l=Math.max(0,d.length()-Math.max(...q.size)/2);if(l<radius){const f=1-l/radius*.7;damage(q,dmg*f,d.normalize().multiplyScalar(push*f*Math.min(q.mass,30)))}}}
 function explode(pos,r,dmg){hurt(pos,r,dmg,9);dust(pos,r/2);const l=new THREE.PointLight(0xff8a30,200,30);l.position.copy(pos);scene.add(l);setTimeout(()=>scene.remove(l),100);noise(.55,.23,220);tone(48,.5,'sawtooth',.08,-25)}
 function drop(p){scene.remove(p.mesh);if(p.body)world.removeBody(p.body);projectiles.splice(projectiles.indexOf(p),1)}
@@ -110,13 +129,12 @@ buildCity();choose('rifle');
 let frames=0,time=0;const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
  if(f||s){const v=(keys.ShiftLeft?13:8)/Math.hypot(f,s);player.velocity.x=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v;player.velocity.z=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v}else{player.velocity.x*=.86;player.velocity.z*=.86}
- if(keys.Space&&groundedContacts>0){player.velocity.y=6.4;groundedContacts=0}groundedContacts--;world.step(1/60,dt,3);
+ if(keys.Space&&groundedContacts>0){player.velocity.y=6.4;groundedContacts=0}groundedContacts--;world.step(1/60,dt,3);processImpacts();
  player.position.x=Math.max(-52,Math.min(52,player.position.x));player.position.z=Math.max(-52,Math.min(52,player.position.z));
- camera.position.set(player.position.x,player.position.y+1.1,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ camera.position.set(player.position.x,player.position.y+1.1,player.position.z);camera.rotation.set(pitch+rnd(-shake,shake)*.12,yaw+rnd(-shake,shake)*.12,rnd(-shake,shake)*.15,'YXZ');updateFx(dt);
  if(firing&&selected==='rifle')fire();kick*=.85;flash.intensity*=.6;gun.position.set(.32,-.27,-.45+kick);
  for(const p of debris)if(p.alive){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}
  updateProjectiles(dt);if(dirty)stability();
- for(const e of [...effects]){e.age+=dt;e.o.scale.setScalar(.3+e.age*6*e.s);e.m.opacity=.4-e.age*.6;if(e.age>.65){scene.remove(e.o);e.m.dispose();effects.splice(effects.indexOf(e),1)}}
  frames++;time+=dt;if(time>=.5){$('#fps').textContent=Math.round(frames/time);frames=time=0;$('#debris').textContent=debris.length;$('#integrity').textContent=Math.round(pieces.filter(p=>p.fixed).length/total*100)+'%'}
  renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
