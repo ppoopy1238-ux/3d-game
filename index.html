@@ -50,7 +50,7 @@ function remove(p){if(!p.alive)return;p.alive=false;for(const q of p.n)q.n.delet
 function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dust(new V(x,y,z),.6);if(g)return;if(p.d){fracture(p);return}
  // Break ordinary box props into a 3x3x3 cluster instead of eight oversized blocks.
  for(let ix=0;ix<3;ix++)for(let iy=0;iy<3;iy++)for(let iz=0;iz<3;iz++){const c=[x+(ix-1)*s[0]/3,y+(iy-1)*s[1]/3,z+(iz-1)*s[2]/3],dims=s.map(v=>Math.max(.08,v*.30));const q=part(...c,...dims,p.m,18,{gen:1});release(q);q.body.velocity.set(rnd(-2.4,2.4),rnd(0,3),rnd(-2.4,2.4))}}
-function damage(p,amt,imp,hitPos=null){if(p.d&&p.fixed&&hitPos&&p.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<32)carveModel(p,hitPos,Math.min(1.05,.22+Math.sqrt(Math.max(0,amt))*.045));p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
+function damage(p,amt,imp,hitPos=null){if(p.d&&p.fixed&&hitPos&&p.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<32)carveModel(p,hitPos,Math.min(.62,.14+Math.sqrt(Math.max(0,amt))*.025));p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
 function stability(){dirty=false;const seen=new Set(pieces.filter(p=>p.fixed&&p.anchored)),stack=[...seen];while(stack.length)for(const q of stack.pop().n)if(!seen.has(q)){seen.add(q);stack.push(q)}
  const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>debrisLimit)remove(debris.shift())}
 function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
@@ -65,10 +65,10 @@ function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groun
 const PLAYER_RADIUS=.0575,PLAYER_EYE=.205;const player=new CANNON.Body({mass:2.625,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
-const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:27.5,r:0,size:.05,spread:.012,len:.8},
- shotgun:{name:'Shotgun',info:'Close-range burst',rate:700,speed:110,dmg:37.5,r:0,size:.05,spread:.07,n:10,len:.7},
- rocket:{name:'Rocket launcher',info:'Big explosion',rate:800,speed:40,dmg:210,r:7.5,size:.18,len:1},
- wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:190,r:3.5,size:.9,len:.6},
+const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:9.5,r:0,size:.05,spread:.012,len:.8},
+ shotgun:{name:'Shotgun',info:'Close-range burst',rate:700,speed:110,dmg:7,n:8,r:0,size:.05,spread:.07,n:10,len:.7},
+ rocket:{name:'Rocket launcher',info:'Big explosion',rate:800,speed:40,dmg:72,r:5,size:.18,len:1},
+ wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:65,r:2.5,size:.9,len:.6},
  strike:{name:'Airstrike',info:'Mark a target',rate:4000,speed:90,dmg:0,r:0,size:.12,len:.5}};
 const gun=new THREE.Group();camera.add(gun);scene.add(camera);const flash=new THREE.PointLight(0xffaa44,0,12);gun.add(flash);
 // Modular futuristic weapon meshes: angular armor, exposed energy rails and luminous accents.
@@ -139,7 +139,7 @@ document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>choose(b.dataset.w
 const ball=new THREE.SphereGeometry(1,12,8),tracer=new THREE.MeshBasicMaterial({color:0xffd27a});
 function spawn(kind,pos,dir){const g=GUNS[kind],mesh=new THREE.Mesh(ball,kind==='wrecking'?MATS.metal:tracer);mesh.scale.setScalar(g.size);mesh.position.copy(pos);scene.add(mesh);
  const p={kind,g,mesh,pos:pos.clone(),vel:dir.clone().multiplyScalar(g.speed),life:kind==='wrecking'?7:3};
- if(kind==='wrecking'){p.body=new CANNON.Body({mass:300,material:metalMat,shape:new CANNON.Sphere(g.size),position:new CANNON.Vec3(pos.x,pos.y,pos.z)});p.body.velocity.set(p.vel.x,p.vel.y,p.vel.z);p.body.addEventListener('collide',e=>{if(e.body!==floorBody&&e.body!==player)p.hit=true});world.addBody(p.body)}projectiles.push(p)}
+ if(kind==='wrecking'){p.body=new CANNON.Body({mass:100,material:metalMat,shape:new CANNON.Sphere(g.size),position:new CANNON.Vec3(pos.x,pos.y,pos.z)});p.body.velocity.set(p.vel.x,p.vel.y,p.vel.z);p.body.addEventListener('collide',e=>{if(e.body!==floorBody&&e.body!==player)p.hit=true});world.addBody(p.body)}projectiles.push(p)}
 function fire(){const g=GUNS[selected],now=performance.now();if(now-lastShot<g.rate)return;lastShot=now;const dir=new V(0,0,-1).applyQuaternion(camera.quaternion),pos=camera.position.clone().addScaledVector(dir,1.2);
  for(let i=0;i<(g.n||1);i++)spawn(selected,pos,dir.clone().add(new V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(g.spread||0)).normalize());
  kick=selected==='rifle'?.04:.18;flash.intensity=8;noise(selected==='rifle'?.08:.3,.14,selected==='rifle'?1400:500);tone(110,.12,'square',.04,-60)}
@@ -159,18 +159,18 @@ function processImpacts(){for(const {p,v,other} of impacts.splice(0)){if(!p.aliv
  const low=pos.clone();low.y=Math.max(.15,low.y-Math.min(...p.size)/2);dust(low,Math.min(1.6,v*heavy*.14));spray(low,p.m,Math.min(18,v*1.5|0),v*.3);
  if(ground&&v*heavy>3.5)decal(pos.x,pos.z,Math.min(6,v*heavy*.6));shake=Math.min(.45,shake+v*heavy*near*.025);
  if(now-lastSound>70){lastSound=now;const g=Math.min(.3,v*heavy*near*.04);noise(.2+heavy*.4,g,p.m==='glass'?5000:120+v*25);tone(p.m==='glass'?rnd(1800,3200):p.m==='metal'?rnd(300,600):rnd(40,80),.2+heavy*.2,p.m==='metal'?'square':'sine',g*.5,-20)}
- const q=!ground&&pieces.find(x=>x.body===other);if(q&&q.fixed&&v>5)damage(q,v*p.mass*.12,null);
+ const q=!ground&&pieces.find(x=>x.body===other);if(q&&q.fixed&&v>5)damage(q,Math.min(24,v*Math.min(p.mass,100)*.02),null);
  if(p.alive&&v>(p.m==='glass'?3:9))shatter(p)}}
 function updateFx(dt){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.age+=dt;const t=e.age/e.life;if(t>=1){scene.remove(e.o);e.m.dispose();effects.splice(i,1);continue}e.v.multiplyScalar(1-dt*1.8);e.o.position.addScaledVector(e.v,dt);e.o.scale.setScalar((.5+Math.sqrt(t)*4)*e.s);e.m.opacity=.55*(1-t)*Math.min(1,e.age*12)}
  bits.forEach((c,i)=>{if(!c||c.life<-1)return;c.life-=dt;c.v.y-=9.82*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.06){c.p.y=.06;c.v.y*=-.3;c.v.x*=.7;c.v.z*=.7}else c.r+=dt*8;dummy.position.copy(c.p);dummy.rotation.set(c.r,c.r*.7,0);dummy.scale.setScalar(c.life>0?c.s:0);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix)});chips.instanceMatrix.needsUpdate=true;shake*=Math.pow(.01,dt)}
-function hurt(pos,radius,dmg,push){for(const q of [...pieces])if(q.alive){const d=new V().copy(q.body.position).sub(pos),l=Math.max(0,d.length()-Math.max(...q.size)/2);if(l<radius){const f=1-l/radius*.7;if(q.d&&q.fixed&&q.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<28)carveModel(q,pos,Math.max(.22,Math.min(2.2,radius*.24+dmg*.0015))*f);damage(q,dmg*f,d.normalize().multiplyScalar(push*f*Math.min(q.mass,30)))}}}
+function hurt(pos,radius,dmg,push){for(const q of [...pieces])if(q.alive){const d=new V().copy(q.body.position).sub(pos),l=Math.max(0,d.length()-Math.max(...q.size)/2);if(l<radius){const f=1-l/radius*.7;if(q.d&&q.fixed&&q.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<28)carveModel(q,pos,Math.max(.16,Math.min(1.1,radius*.16+dmg*.0008))*f);damage(q,dmg*f,d.normalize().multiplyScalar(push*f*Math.min(q.mass,30)))}}}
 function explode(pos,r,dmg){hurt(pos,r,dmg,9);fireball(pos,r);dust(pos,r/2);const l=new THREE.PointLight(0xff8a30,200,30);l.position.copy(pos);scene.add(l);setTimeout(()=>scene.remove(l),100);noise(.55,.23,220);tone(48,.5,'sawtooth',.08,-25)}
 function drop(p){scene.remove(p.mesh);if(p.body)world.removeBody(p.body);projectiles.splice(projectiles.indexOf(p),1)}
 function updateProjectiles(dt){for(const p of [...projectiles]){p.life-=dt;
  if(p.body){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion);if(p.hit){p.hit=false;hurt(p.mesh.position,p.g.r,p.g.dmg,8);const v=p.vel;p.body.velocity.set(v.x*.7,v.y*.7,v.z*.7);v.multiplyScalar(.7);dust(p.mesh.position)}if(p.life<=0)drop(p);continue}
  const next=p.pos.clone().addScaledVector(p.vel,dt),res=new CANNON.RaycastResult();world.raycastClosest(new CANNON.Vec3(p.pos.x,p.pos.y,p.pos.z),new CANNON.Vec3(next.x,next.y,next.z),{skipBackfaces:true},res);
  if(res.hasHit&&res.body!==player){const at=new V().copy(res.hitPointWorld),q=pieces.find(x=>x.body===res.body);drop(p);
-  if(p.kind==='strike'){showToast('Airstrike inbound');for(let i=0;i<7;i++)setTimeout(()=>{const t=at.clone().add(new V(rnd(-5,5),0,rnd(-5,5)));explode(t.setY(Math.max(1,at.y-i)),5,200)},700+i*180)}
+  if(p.kind==='strike'){showToast('Airstrike inbound');for(let i=0;i<7;i++)setTimeout(()=>{const t=at.clone().add(new V(rnd(-5,5),0,rnd(-5,5)));explode(t.setY(Math.max(1,at.y-i)),3.8,55)},700+i*180)}
   else if(p.g.r)explode(at,p.g.r,p.g.dmg);else{if(q)damage(q,p.g.dmg,p.vel.clone().multiplyScalar(.03),at);dust(at,.1)}continue}
  p.pos.copy(next);p.mesh.position.copy(next);if(p.life<=0)drop(p)}}
 $('#reset').onclick=buildCity;$('#start').onclick=()=>{if(!model){say('The city is not ready yet. Please wait for loading to finish.');return}audio();renderer.domElement.requestPointerLock()};
