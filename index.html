@@ -48,8 +48,7 @@ const link=(a,b)=>{a.n.add(b);b.n.add(a)};
 function release(p){if(!p.fixed)return;p.fixed=false;for(const q of p.n)q.n.delete(p);p.n.clear();const b=p.body;b.type=CANNON.Body.DYNAMIC;p.mass*={glass:.4,leaf:.15,wood:.5,metal:1.5,concrete:1.3}[p.m]||1;b.mass=p.mass;b.angularDamping=.08;b.linearDamping=.02;b.sleepSpeedLimit=.25;b.sleepTimeLimit=.8;b.angularVelocity.set(rnd(-.8,.8),rnd(-.3,.3),rnd(-.8,.8));let last=0;b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal()),t=performance.now();if(v>2.5&&t-last>180){last=t;impacts.push({p,v,other:e.body})}});b.updateMassProperties();b.allowSleep=true;b.wakeUp();debris.push(p);dirty=true}
 function remove(p){if(!p.alive)return;p.alive=false;for(const q of p.n)q.n.delete(p);p.n.clear();world.removeBody(p.body);scene.remove(p.mesh);if(p.own)p.mesh.geometry.dispose();pieces.splice(pieces.indexOf(p),1);dirty=true}
 function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dust(new V(x,y,z),.6);if(g)return;if(p.d){fracture(p);return}
- const a=s.indexOf(Math.max(...s)),h=[...s];h[a]/=2;const b=h.indexOf(Math.max(...h));h[b]/=2;
- for(const i of [-1,1])for(const j of [-1,1]){const c=[x,y,z];c[a]+=i*s[a]/4;c[b]+=j*h[b]/2;const q=part(...c,...h.map(v=>Math.min(v*.9,p.cap||9)),p.m,25,{gen:1});release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
+ for(let i=0;i<8;i++){const signs=[i&1?1:-1,i&2?1:-1,i&4?1:-1],c=[x+signs[0]*s[0]/4,y+signs[1]*s[1]/4,z+signs[2]*s[2]/4],dims=s.map(v=>Math.max(.12,v*.46));const q=part(...c,...dims,p.m,25,{gen:1});release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
 function damage(p,amt,imp){p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
 function stability(){dirty=false;const seen=new Set(pieces.filter(p=>p.fixed&&p.anchored)),stack=[...seen];while(stack.length)for(const q of stack.pop().n)if(!seen.has(q)){seen.add(q);stack.push(q)}
  const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>220)remove(debris.shift())}
@@ -62,7 +61,7 @@ function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
   for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const s=part(ox+i*W+W/2,y+H+.01,oz+k*W+W/2,W-.5,.22,W-.5,l===floors-1?'roof':'concrete',90);for(const d of [[i,k],[i+1,k],[i,k+1],[i+1,k+1]])link(s,cols[d])}}}
 function prop(list){let prev;for(const a of list){const p=part(...a,{prop:true});if(prev)link(prev,p);else p.anchored=true;prev=p}}
 function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groundDecor.visible=false;if(!model){total=0;dirty=false;return}buildModel()}
-const PLAYER_RADIUS=.23,PLAYER_EYE=.82;const player=new CANNON.Body({mass:42,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
+const PLAYER_RADIUS=.0575,PLAYER_EYE=.205;const player=new CANNON.Body({mass:2.625,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
 const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:27.5,r:0,size:.05,spread:.012,len:.8},
@@ -126,9 +125,9 @@ player.addEventListener('collide',e=>{if(Math.abs(e.contact.ni.y)>.45)groundedCo
 const sky=new Sky();sky.scale.setScalar(1000);const sunDir=new V().setFromSphericalCoords(1,THREE.MathUtils.degToRad(68),THREE.MathUtils.degToRad(35));
 Object.entries({turbidity:5,rayleigh:1.8,mieCoefficient:.004,mieDirectionalG:.85}).forEach(([k,v])=>sky.material.uniforms[k].value=v);sky.material.uniforms.sunPosition.value.copy(sunDir);
 const envScene=new THREE.Scene();envScene.add(sky);scene.environment=new THREE.PMREMGenerator(renderer).fromScene(envScene).texture;scene.add(sky);
-scene.background=null;scene.fog=new THREE.Fog(0xb9b4ad,70,190);renderer.toneMappingExposure=.65;
+scene.background=null;scene.fog=new THREE.Fog(0xb9b4ad,70,190);renderer.toneMappingExposure=.82;
 sun.position.copy(sunDir).multiplyScalar(75);sun.color.set(0xffd0a0);sun.intensity=4.5;sun.shadow.bias=-.0002;sun.shadow.normalBias=.03;
-scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=.25});
+scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=.38});scene.environmentIntensity=.85;sun.shadow.radius=3.5;
 // surface relief generated from each texture
 function normals(t,k=2){const c=t.image,d=c.getContext('2d').getImageData(0,0,256,256).data,out=document.createElement('canvas');out.width=out.height=256;const g=out.getContext('2d'),img=g.createImageData(256,256),h=(x,y)=>d[(((y+256)%256)*256+(x+256)%256)*4]/255;
  for(let y=0;y<256;y++)for(let x=0;x<256;x++){const n=new V((h(x-1,y)-h(x+1,y))*k,(h(x,y+1)-h(x,y-1))*k,1).normalize(),i=(y*256+x)*4;img.data.set([n.x*127+128,n.y*127+128,n.z*127+128,255],i)}
@@ -153,11 +152,11 @@ const puddles=new Reflector(new THREE.PlaneGeometry(110,110),{textureWidth:1024,
   }`}});
 puddles.material.uniforms.mask.value=new THREE.CanvasTexture(mc);puddles.material.transparent=true;puddles.material.depthWrite=false;puddles.rotation.x=-Math.PI/2;puddles.position.y=.03;scene.add(puddles);
 // post-processing and quality levels
-const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));composer.addPass(new RenderPass(scene,camera));
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:2}));composer.addPass(new RenderPass(scene,camera));
 const ao=new GTAOPass(scene,camera,innerWidth,innerHeight),hide=ao.overrideVisibility.bind(ao);ao.overrideVisibility=()=>{hide();scene.traverse(o=>{if(o.isSprite||o===puddles||o===sky)o.visible=false})};composer.addPass(ao);
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2));composer.addPass(new OutputPass());
 const LEVELS=['LOW','HIGH','ULTRA'];let quality=1;const gfxBtn=document.createElement('button');gfxBtn.id='sound';gfxBtn.style.bottom='100px';$('#hud').appendChild(gfxBtn);
-function setQuality(q){quality=q;const pr=Math.min(devicePixelRatio,[1,1.35,2][q]),size=[1024,2048,4096][q];renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
+function setQuality(q){quality=q;const pr=Math.min(devicePixelRatio,[.9,1.25,1.6][q]),size=[1024,2048,3072][q];renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
  ao.enabled=q===2;puddles.visible=q>0;sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null;gfxBtn.textContent='GRAPHICS: '+LEVELS[q]+' (G)'}
 gfxBtn.onclick=()=>setQuality((quality+1)%3);addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)setQuality((quality+1)%3)});addEventListener('resize',()=>setQuality(quality));setQuality(1);
 function fireball(pos,r){for(let i=0;i<6;i++){const m=new THREE.SpriteMaterial({map:soft,color:new THREE.Color(12,4,1),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),o=new THREE.Sprite(m);o.position.copy(pos);scene.add(o);effects.push({o,m,s:r*rnd(.15,.3),age:0,life:rnd(.3,.6),v:new V(rnd(-4,4),rnd(0,5),rnd(-4,4))})}}
@@ -191,8 +190,8 @@ function prepare(root){let C=4,r=chunk(root,C);while((r.cells.size>900||r.draws>
  return{list,ground:r.ground.size?makeData([...r.ground]):null}}
 function modelPiece(d,pos,o){const size=d.s.toArray().map(v=>Math.max(.25,Math.round(v*3.8)/4)),p=part(pos.x,pos.y,pos.z,...size,'concrete',o.gen?60:140,{d,cap:1.4,...o});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);return p}
 // breaking a model chunk cuts its own triangles into quarters, so textures carry over
-function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,[i,j]=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=[new Map(),new Map(),new Map(),new Map()];
- g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,mid=x=>a[o+x]+a[o+S+x]+a[o+2*S+x];const list=bucket(parts[(mid(i)>0)+2*(mid(j)>0)],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
+function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,[i,j,k]=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=Array.from({length:8},()=>new Map());
+ g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,mid=x=>a[o+x]+a[o+S+x]+a[o+2*S+x];const list=bucket(parts[(mid(i)>0)+2*(mid(j)>0)+4*(mid(k)>0)],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
  for(const m of parts){if(!m.size)continue;const d=makeData([...m]),at=d.c.clone().applyQuaternion(p.mesh.quaternion.copy(p.body.quaternion)).add(p.body.position),q=modelPiece(d,at,{gen:1,own:true});q.body.quaternion.copy(p.body.quaternion);q.mesh.quaternion.copy(p.body.quaternion);release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
 let street=null;
 function buildModel(){if(street?.userData.from!==model){if(street)scene.remove(street);street=null;const d=model.ground;if(d){street=new THREE.Mesh(d.g,d.mats);street.position.copy(d.c);street.receiveShadow=true;street.userData.from=model;scene.add(street)}}
