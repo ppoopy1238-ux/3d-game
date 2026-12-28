@@ -35,8 +35,8 @@ function buildBuilding(){for(const p of [...pieces])removePiece(p);pieces.length
  for(let l=0;l<=levels;l++){beams[l]=[];let y=.95+l*3.05+1.53;for(let ix=0;ix<3;ix++)for(let iz=0;iz<3;iz++){if(ix<2){let b=part((xs[ix]+xs[ix+1])/2,y,zs[iz],6.15,.48,.55,'beam',135);connect(columns[Math.min(l,2)][ix][iz],b);connect(columns[Math.min(l,2)][ix+1][iz],b);beams[l].push(b)}if(iz<2){let b=part(xs[ix],y,(zs[iz]+zs[iz+1])/2,.55,.48,5.15,'beam',135);connect(columns[Math.min(l,2)][ix][iz],b);connect(columns[Math.min(l,2)][ix][iz+1],b);beams[l].push(b)}}}
  // Floor plates and facade panels; these are connected to their surrounding frame.
  for(let l=1;l<=levels;l++){let y=l*3.05+.08;for(let ix=0;ix<2;ix++)for(let iz=0;iz<2;iz++){let slab=part((xs[ix]+xs[ix+1])/2,y,(zs[iz]+zs[iz+1])/2,5.8,.22,4.8,'floor',115);for(const b of beams[l])if(Math.abs(b.body.position.x-slab.body.position.x)<3.2&&Math.abs(b.body.position.z-slab.body.position.z)<2.8)connect(slab,b)}
-  for(let ix=0;ix<2;ix++)for(const iz of [0,2]){let panel=part((xs[ix]+xs[ix+1])/2,y+1.35,zs[iz],5.7,2.55,.22,'wall',78);connect(panel,columns[l][ix][iz]);connect(panel,columns[l][ix+1][iz]);}
-  for(let iz=0;iz<2;iz++)for(const ix of [0,2]){let panel=part(xs[ix],y+1.35,(zs[iz]+zs[iz+1])/2,.22,2.55,4.7,'wall',78);connect(panel,columns[l][ix][iz]);connect(panel,columns[l][ix][iz+1]);}
+  for(let ix=0;ix<2;ix++)for(const iz of [0,2]){let panel=part((xs[ix]+xs[ix+1])/2,y+1.35,zs[iz],5.7,2.55,.22,'wall',78);connect(panel,columns[Math.min(l,2)][ix][iz]);connect(panel,columns[Math.min(l,2)][ix+1][iz]);}
+  for(let iz=0;iz<2;iz++)for(const ix of [0,2]){let panel=part(xs[ix],y+1.35,(zs[iz]+zs[iz+1])/2,.22,2.55,4.7,'wall',78);connect(panel,columns[Math.min(l,2)][ix][iz]);connect(panel,columns[Math.min(l,2)][ix][iz+1]);}
  }
  // windows as lightweight panes that can shatter.
  for(let l=0;l<2;l++)for(let ix=0;ix<2;ix++){let glass=part((xs[ix]+xs[ix+1])/2,2.4+l*3.05,-5.02,2.2,1.05,.08,'glass',20);connect(glass,columns[l][ix][0]);connect(glass,columns[l][ix+1][0]);}
