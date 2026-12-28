@@ -15,20 +15,18 @@ Once GitHub Pages is enabled, open:
 - **Left click** — Fire (or lock the pointer when starting)
 - **Space** — Jump
 - **Shift** — Sprint
-- **1 / 2 / 3** — Select weapon
-- **R** — Rebuild the building
+- **1–5** — Select weapon
+- **R** — Rebuild the city
 - **Esc** — Release the mouse
 - **Sound button** — Toggle sound effects
 
 ## Weapons
 
-- **Cannon:** fast, accurate kinetic slug with focused impact damage.
-- **Rocket:** slower rocket that detonates on impact or after its fuse, with a large radial blast.
-- **Wrecking ball:** very heavy physical projectile that smashes and shoves nearby structural pieces.
+1 rifle, 2 shotgun, 3 rocket launcher, 4 wrecking ball, 5 airstrike.
 
-## Structural destruction
+## City and destruction
 
-The test building is a connected, three-storey frame with load-bearing columns, beams, floor plates, facade panels, and window panes. Structural joints connect neighboring parts. When damaged parts fail, the game checks which pieces remain connected to the foundations. Unsupported sections detach and fall under gravity, collide with the ground, and break apart further. This is an early structural simulation rather than a full finite-element engineering model.
+Buildings, cars, street lamps and trees break apart. Unsupported building sections collapse. The ground and roads are not destructible. Textures are generated in code.
 
 ## Effects and audio
 
