@@ -65,10 +65,10 @@ function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groun
 const PLAYER_RADIUS=.23,PLAYER_EYE=.82;const player=new CANNON.Body({mass:42,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
-const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:55,r:0,size:.05,spread:.012,len:.8},
- shotgun:{name:'Shotgun',info:'Close-range burst',rate:700,speed:110,dmg:75,r:0,size:.05,spread:.07,n:10,len:.7},
- rocket:{name:'Rocket launcher',info:'Big explosion',rate:800,speed:40,dmg:420,r:7.5,size:.18,len:1},
- wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:380,r:3.5,size:.9,len:.6},
+const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:27.5,r:0,size:.05,spread:.012,len:.8},
+ shotgun:{name:'Shotgun',info:'Close-range burst',rate:700,speed:110,dmg:37.5,r:0,size:.05,spread:.07,n:10,len:.7},
+ rocket:{name:'Rocket launcher',info:'Big explosion',rate:800,speed:40,dmg:210,r:7.5,size:.18,len:1},
+ wrecking:{name:'Wrecking ball',info:'Heavy impact',rate:1200,speed:28,dmg:190,r:3.5,size:.9,len:.6},
  strike:{name:'Airstrike',info:'Mark a target',rate:4000,speed:90,dmg:0,r:0,size:.12,len:.5}};
 const gun=new THREE.Group();camera.add(gun);scene.add(camera);const flash=new THREE.PointLight(0xffaa44,0,12);gun.add(flash);
 function tube(r,len,y,z,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),MATS[m]);o.rotation.x=Math.PI/2;o.position.set(0,y,z);gun.add(o)}
