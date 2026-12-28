@@ -3,13 +3,14 @@
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;color:#edf2f7}#game{position:fixed;inset:0}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.topbar{position:absolute;top:16px;left:16px;display:flex;gap:9px}.brand,.status,#stats,#hint{background:#111923dc;border:1px solid #344150;border-radius:9px;padding:10px 12px}.brand{font-weight:900;letter-spacing:.16em;font-size:13px}.status{font-size:10px;color:#9eacbc}#stats{position:absolute;right:16px;top:16px;font-size:11px;color:#aab7c5;line-height:1.8}#stats b{color:white}#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 5px #000}#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}#bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px}.weapon{pointer-events:auto;min-width:116px;background:#101720ef;border:1px solid #344150;border-radius:9px;padding:10px;color:#aab7c5;font-size:10px;cursor:pointer;text-align:left}.weapon strong{display:block;color:white;font-size:12px;margin-bottom:4px}.weapon.active{border-color:#78b7ff;background:#172638}.key{float:right;color:#71869c}#hint{position:absolute;bottom:17px;left:16px;color:#91a0b1;font-size:10px;line-height:1.7}#prompt{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#0c1420bd,#05080ee8);pointer-events:auto}.panel{width:min(500px,calc(100% - 30px));padding:28px;border:1px solid #344150;background:#101720f5;border-radius:16px;box-shadow:0 25px 90px #0009}.panel h1{font-size:28px;letter-spacing:.08em;margin:0 0 8px}.panel p{color:#a9b6c5;line-height:1.6;font-size:13px}.panel button,#reset{background:#e7f1ff;color:#101720;border:0;border-radius:8px;padding:12px 18px;font-weight:800;cursor:pointer}#reset{position:absolute;right:16px;bottom:17px;pointer-events:auto;padding:10px 13px;font-size:10px}#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:#111923ef;border:1px solid #344150;border-radius:8px;padding:9px 13px;font-size:11px;opacity:0;transition:opacity .2s}#sound{position:absolute;right:16px;bottom:62px;pointer-events:auto;background:#111923eF;border:1px solid #344150;color:#dce8f5;border-radius:8px;padding:8px 10px;font-size:10px}@media(max-width:650px){#hint{display:none}.weapon{min-width:90px;padding:8px}.status{display:none}.topbar{top:9px;left:9px}#stats{top:9px;right:9px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script></head><body>
+<script type="importmap">{"imports":{"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/","three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script></head><body>
 <div id="game"></div><div id="hud"><div class="topbar"><div class="brand">RUBBLE <span style="color:#79b9ff">/</span> STRUCTURAL SANDBOX</div><div class="status">CONNECTED BUILDING PHYSICS · 0.2</div></div>
 <div id="stats">LOOSE PIECES <b id="debris">0</b><br>STRUCTURE <b id="integrity">100%</b><br>FPS <b id="fps">--</b></div><div id="crosshair"></div>
 <div id="bottom"><button class="weapon active" data-weapon="cannon"><strong>01 · CANNON <span class="key">1</span></strong>Fast kinetic slug</button><button class="weapon" data-weapon="rocket"><strong>02 · ROCKET <span class="key">2</span></strong>Large blast radius</button><button class="weapon" data-weapon="wrecking"><strong>03 · WRECKING BALL <span class="key">3</span></strong>Heavy physical impact</button></div>
 <div id="hint">WASD move · SPACE jump · SHIFT sprint<br>Mouse aim · CLICK fire · 1-5 weapons · R rebuild · ESC unlock</div><button id="sound">SOUND: ON</button><button id="reset">↻ RESET CITY</button><div id="toast"></div></div>
 <div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>Take down a whole city block. Columns and beams carry the load. Break critical supports and disconnected sections will collapse under gravity.</p><button id="start">ENTER SANDBOX</button><p style="font-size:11px;color:#7e8fa2">WASD to move · Mouse to look · Click to fire. Click the sound toggle to mute.</p></div></div>
 <script type="module">
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';import {Reflector} from 'three/addons/objects/Reflector.js';import {Sky} from 'three/addons/objects/Sky.js';
 import * as THREE from 'three';import * as CANNON from 'cannon-es';
 const $=s=>document.querySelector(s),mount=$('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8797a7);scene.fog=new THREE.Fog(0x8797a7,55,145);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,220);const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
@@ -109,7 +110,7 @@ function processImpacts(){for(const {p,v,other} of impacts.splice(0)){if(!p.aliv
 function updateFx(dt){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.age+=dt;const t=e.age/e.life;if(t>=1){scene.remove(e.o);e.m.dispose();effects.splice(i,1);continue}e.v.multiplyScalar(1-dt*1.8);e.o.position.addScaledVector(e.v,dt);e.o.scale.setScalar((.5+Math.sqrt(t)*4)*e.s);e.m.opacity=.55*(1-t)*Math.min(1,e.age*12)}
  bits.forEach((c,i)=>{if(!c||c.life<-1)return;c.life-=dt;c.v.y-=9.82*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.06){c.p.y=.06;c.v.y*=-.3;c.v.x*=.7;c.v.z*=.7}else c.r+=dt*8;dummy.position.copy(c.p);dummy.rotation.set(c.r,c.r*.7,0);dummy.scale.setScalar(c.life>0?c.s:0);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix)});chips.instanceMatrix.needsUpdate=true;shake*=Math.pow(.01,dt)}
 function hurt(pos,radius,dmg,push){for(const q of [...pieces])if(q.alive){const d=new V().copy(q.body.position).sub(pos),l=Math.max(0,d.length()-Math.max(...q.size)/2);if(l<radius){const f=1-l/radius*.7;damage(q,dmg*f,d.normalize().multiplyScalar(push*f*Math.min(q.mass,30)))}}}
-function explode(pos,r,dmg){hurt(pos,r,dmg,9);dust(pos,r/2);const l=new THREE.PointLight(0xff8a30,200,30);l.position.copy(pos);scene.add(l);setTimeout(()=>scene.remove(l),100);noise(.55,.23,220);tone(48,.5,'sawtooth',.08,-25)}
+function explode(pos,r,dmg){hurt(pos,r,dmg,9);fireball(pos,r);dust(pos,r/2);const l=new THREE.PointLight(0xff8a30,200,30);l.position.copy(pos);scene.add(l);setTimeout(()=>scene.remove(l),100);noise(.55,.23,220);tone(48,.5,'sawtooth',.08,-25)}
 function drop(p){scene.remove(p.mesh);if(p.body)world.removeBody(p.body);projectiles.splice(projectiles.indexOf(p),1)}
 function updateProjectiles(dt){for(const p of [...projectiles]){p.life-=dt;
  if(p.body){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion);if(p.hit){p.hit=false;hurt(p.mesh.position,p.g.r,p.g.dmg,8);const v=p.vel;p.body.velocity.set(v.x*.7,v.y*.7,v.z*.7);v.multiplyScalar(.7);dust(p.mesh.position)}if(p.life<=0)drop(p);continue}
@@ -125,6 +126,45 @@ document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.00
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.repeat)return;const k=Object.keys(GUNS)[+e.code.replace('Digit','')-1];if(k)choose(k);if(e.code==='KeyR')buildCity()});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{firing=false;for(const k in keys)keys[k]=false});
 player.addEventListener('collide',e=>{if(Math.abs(e.contact.ni.y)>.45)groundedContacts=5});
+// sky, sun and image-based lighting
+const sky=new Sky();sky.scale.setScalar(1000);const sunDir=new V().setFromSphericalCoords(1,THREE.MathUtils.degToRad(68),THREE.MathUtils.degToRad(35));
+Object.entries({turbidity:5,rayleigh:1.8,mieCoefficient:.004,mieDirectionalG:.85}).forEach(([k,v])=>sky.material.uniforms[k].value=v);sky.material.uniforms.sunPosition.value.copy(sunDir);
+const envScene=new THREE.Scene();envScene.add(sky);scene.environment=new THREE.PMREMGenerator(renderer).fromScene(envScene).texture;scene.add(sky);
+scene.background=null;scene.fog=new THREE.Fog(0xb9b4ad,70,190);renderer.toneMappingExposure=.65;
+sun.position.copy(sunDir).multiplyScalar(75);sun.color.set(0xffd0a0);sun.intensity=4.5;sun.shadow.bias=-.0002;sun.shadow.normalBias=.03;
+scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=.25});
+// surface relief generated from each texture
+function normals(t,k=2){const c=t.image,d=c.getContext('2d').getImageData(0,0,256,256).data,out=document.createElement('canvas');out.width=out.height=256;const g=out.getContext('2d'),img=g.createImageData(256,256),h=(x,y)=>d[(((y+256)%256)*256+(x+256)%256)*4]/255;
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){const n=new V((h(x-1,y)-h(x+1,y))*k,(h(x,y+1)-h(x,y-1))*k,1).normalize(),i=(y*256+x)*4;img.data.set([n.x*127+128,n.y*127+128,n.z*127+128,255],i)}
+ g.putImageData(img,0,0);const r=new THREE.CanvasTexture(out);r.wrapS=r.wrapT=THREE.RepeatWrapping;r.repeat.copy(t.repeat);r.anisotropy=8;return r}
+for(const m of [...Object.values(MATS),floor.material,asphalt])if(m.map)m.normalMap=normals(m.map);
+// glossy, reflective window panes on the facades (green = roughness, blue = metalness)
+const orm=tex('#00eb00',g=>{g.fillStyle='rgb(0,18,215)';g.fillRect(28,56,80,138);g.fillRect(148,56,80,138)});orm.colorSpace=THREE.NoColorSpace;
+for(const k of ['brick','stone','office'])Object.assign(MATS[k],{roughnessMap:orm,metalnessMap:orm,roughness:1,metalness:1});
+asphalt.roughness=.35;MATS.lamp.emissive.set(0xffc870);MATS.lamp.emissiveIntensity=8;tracer.color.multiplyScalar(8);
+// rain puddles with live planar reflections
+const mc=document.createElement('canvas');mc.width=mc.height=1024;const mg=mc.getContext('2d');mg.fillStyle='#000';mg.fillRect(0,0,1024,1024);
+for(let i=0;i<260;i++){let x=rnd(0,1024),y=rnd(0,1024);if(i%4){const road=(55+(i%2?14:-14))/110*1024+rnd(-32,32);i%8<4?x=road:y=road}
+ const R=rnd(8,30),gr=mg.createRadialGradient(0,0,R*.5,0,0,R);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');mg.save();mg.translate(x,y);mg.rotate(rnd(0,3));mg.scale(rnd(1,2),rnd(.5,1));mg.fillStyle=gr;mg.beginPath();mg.arc(0,0,R,0,7);mg.fill();mg.restore()}
+const puddles=new Reflector(new THREE.PlaneGeometry(110,110),{textureWidth:1024,textureHeight:1024,clipBias:.003,shader:{
+ uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},mask:{value:null},time:{value:0}},
+ vertexShader:'uniform mat4 textureMatrix;varying vec4 vP;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vP=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform vec3 color;uniform sampler2D tDiffuse,mask;uniform float time;varying vec4 vP;varying vec2 vU;varying vec3 vW;
+  void main(){float m=texture2D(mask,vU).r;if(m<.02)discard;vec4 p=vP;p.xy+=vec2(sin(vW.x*7.+time*2.),cos(vW.z*9.+time*1.7))*.0015*p.w;
+  float f=.3+.65*pow(1.-clamp(normalize(cameraPosition-vW).y,0.,1.),3.);gl_FragColor=vec4(texture2DProj(tDiffuse,p).rgb*f,m*.88);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`}});
+puddles.material.uniforms.mask.value=new THREE.CanvasTexture(mc);puddles.material.transparent=true;puddles.material.depthWrite=false;puddles.rotation.x=-Math.PI/2;puddles.position.y=.03;scene.add(puddles);
+// post-processing and quality levels
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));composer.addPass(new RenderPass(scene,camera));
+const ao=new GTAOPass(scene,camera,innerWidth,innerHeight),hide=ao.overrideVisibility.bind(ao);ao.overrideVisibility=()=>{hide();scene.traverse(o=>{if(o.isSprite||o===puddles||o===sky)o.visible=false})};composer.addPass(ao);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2));composer.addPass(new OutputPass());
+const LEVELS=['LOW','HIGH','ULTRA'];let quality=1;const gfxBtn=document.createElement('button');gfxBtn.id='sound';gfxBtn.style.bottom='100px';$('#hud').appendChild(gfxBtn);
+function setQuality(q){quality=q;const pr=Math.min(devicePixelRatio,[1,1.35,2][q]),size=[1024,2048,4096][q];renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
+ ao.enabled=q===2;puddles.visible=q>0;sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null;gfxBtn.textContent='GRAPHICS: '+LEVELS[q]+' (G)'}
+gfxBtn.onclick=()=>setQuality((quality+1)%3);addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)setQuality((quality+1)%3)});addEventListener('resize',()=>setQuality(quality));setQuality(1);
+function fireball(pos,r){for(let i=0;i<6;i++){const m=new THREE.SpriteMaterial({map:soft,color:new THREE.Color(12,4,1),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),o=new THREE.Sprite(m);o.position.copy(pos);scene.add(o);effects.push({o,m,s:r*rnd(.15,.3),age:0,life:rnd(.3,.6),v:new V(rnd(-4,4),rnd(0,5),rnd(-4,4))})}}
 buildCity();choose('rifle');
 let frames=0,time=0;const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
@@ -136,6 +176,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  for(const p of debris)if(p.alive){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}
  updateProjectiles(dt);if(dirty)stability();
  frames++;time+=dt;if(time>=.5){$('#fps').textContent=Math.round(frames/time);frames=time=0;$('#debris').textContent=debris.length;$('#integrity').textContent=Math.round(pieces.filter(p=>p.fixed).length/total*100)+'%'}
- renderer.render(scene,camera)}
+ puddles.material.uniforms.time.value=clock.elapsedTime;quality?composer.render():renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
