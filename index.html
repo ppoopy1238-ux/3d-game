@@ -153,7 +153,7 @@ const projectileGeo=new THREE.SphereGeometry(1,16,12);
 const projectileMat=new THREE.MeshStandardMaterial({color:0x252d36,metalness:.72,roughness:.28,emissive:0x101820});
 function direction(){return new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).normalize();}
 function fire(){
- const now=performance.now();if(now-lastShot<selected==='cannon'?180:650)return;lastShot=now;
+ const now=performance.now();if(now-lastShot<(selected==='cannon'?180:650))return;lastShot=now;
  const dir=direction(),origin=camera.position.clone().addScaledVector(dir,1.15);
  if(selected==='wrecking'){
   const body=new CANNON.Body({mass:190,material:matBall,shape:new CANNON.Sphere(.85),position:new CANNON.Vec3(origin.x,origin.y,origin.z),linearDamping:.015,angularDamping:.08});
