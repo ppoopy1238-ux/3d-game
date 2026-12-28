@@ -48,8 +48,9 @@ const link=(a,b)=>{a.n.add(b);b.n.add(a)};
 function release(p){if(!p.fixed)return;p.fixed=false;for(const q of p.n)q.n.delete(p);p.n.clear();const b=p.body;b.type=CANNON.Body.DYNAMIC;p.mass*={glass:.4,leaf:.15,wood:.5,metal:1.5,concrete:1.3}[p.m]||1;b.mass=p.mass;b.angularDamping=.08;b.linearDamping=.02;b.sleepSpeedLimit=.25;b.sleepTimeLimit=.8;b.angularVelocity.set(rnd(-.8,.8),rnd(-.3,.3),rnd(-.8,.8));let last=0;b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal()),t=performance.now();if(v>2.5&&t-last>180){last=t;impacts.push({p,v,other:e.body})}});b.updateMassProperties();b.allowSleep=true;b.wakeUp();debris.push(p);dirty=true}
 function remove(p){if(!p.alive)return;p.alive=false;for(const q of p.n)q.n.delete(p);p.n.clear();world.removeBody(p.body);scene.remove(p.mesh);if(p.own)p.mesh.geometry.dispose();pieces.splice(pieces.indexOf(p),1);dirty=true}
 function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dust(new V(x,y,z),.6);if(g)return;if(p.d){fracture(p);return}
- for(let i=0;i<8;i++){const signs=[i&1?1:-1,i&2?1:-1,i&4?1:-1],c=[x+signs[0]*s[0]/4,y+signs[1]*s[1]/4,z+signs[2]*s[2]/4],dims=s.map(v=>Math.max(.12,v*.46));const q=part(...c,...dims,p.m,25,{gen:1});release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
-function damage(p,amt,imp,hitPos=null){if(p.d&&p.fixed&&hitPos&&p.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<28)carveModel(p,hitPos,Math.min(.8,.28+amt*.003));p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
+ // Break ordinary box props into a 3x3x3 cluster instead of eight oversized blocks.
+ for(let ix=0;ix<3;ix++)for(let iy=0;iy<3;iy++)for(let iz=0;iz<3;iz++){const c=[x+(ix-1)*s[0]/3,y+(iy-1)*s[1]/3,z+(iz-1)*s[2]/3],dims=s.map(v=>Math.max(.08,v*.30));const q=part(...c,...dims,p.m,18,{gen:1});release(q);q.body.velocity.set(rnd(-2.4,2.4),rnd(0,3),rnd(-2.4,2.4))}}
+function damage(p,amt,imp,hitPos=null){if(p.d&&p.fixed&&hitPos&&p.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<32)carveModel(p,hitPos,Math.min(1.05,.22+Math.sqrt(Math.max(0,amt))*.045));p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
 function stability(){dirty=false;const seen=new Set(pieces.filter(p=>p.fixed&&p.anchored)),stack=[...seen];while(stack.length)for(const q of stack.pop().n)if(!seen.has(q)){seen.add(q);stack.push(q)}
  const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>debrisLimit)remove(debris.shift())}
 function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
@@ -293,7 +294,7 @@ function makeData(lists,clip){const data=new Float32Array(lists.reduce((n,l)=>n+
  for(const [m,a] of lists){data.set(a,at);g.addGroup(at/S,a.length/S,mats.length);mats.push(m);at+=a.length}
  const buf=new THREE.InterleavedBuffer(data,S);[['position',3,0],['normal',3,3],['uv',2,6],['uv1',2,8],['color',3,10]].forEach(([k,n,o])=>g.setAttribute(k,new THREE.InterleavedBufferAttribute(buf,n,o)));
  g.computeBoundingBox();const b=g.boundingBox.clone(),core=clip?b.clone().intersect(clip):b,c=core.getCenter(new V()),size=core.getSize(new V());g.translate(-c.x,-c.y,-c.z);g.computeBoundingSphere();return{g,mats,b,c,s:size}}
-function prepare(root){let C=4,r=chunk(root,C);while((r.cells.size>900||r.draws>2500)&&C<9)r=chunk(root,C*=1.3);
+function prepare(root){let C=3.2,r=chunk(root,C);while((r.cells.size>1150||r.draws>3000)&&C<6.5)r=chunk(root,C*=1.22);
  for(const cell of [r.ground,...r.cells.values()])for(const m of cell.keys())if(!m.userData.ready){m.userData.ready=true;m.side=THREE.DoubleSide;if(m.emissive?.getHex())m.emissiveIntensity*=2}
  const list=[...r.cells].map(([key,cell])=>{const i=key.split(',').map(Number);return makeData([...cell],new THREE.Box3(new V(...i).multiplyScalar(C),new V(...i).addScalar(1).multiplyScalar(C)))});
  return{list,ground:r.ground.size?makeData([...r.ground]):null}}
@@ -350,10 +351,11 @@ function carveModel(p,worldPoint,radius){
  for(let i=0;i<debrisCount;i++){const local=removed[Math.floor(i*removed.length/debrisCount)].clone().sub(d.c),world=p.mesh.localToWorld(local);spray(world,p.m,2,.35);if(i<5)dust(world,.18)}
  dirty=true;return true;
 }
-// breaking a model chunk cuts its own triangles into quarters, so textures carry over
-function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,[i,j,k]=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=Array.from({length:8},()=>new Map());
- g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,mid=x=>a[o+x]+a[o+S+x]+a[o+2*S+x];const list=bucket(parts[(mid(i)>0)+2*(mid(j)>0)+4*(mid(k)>0)],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
- for(const m of parts){if(!m.size)continue;const d=makeData([...m]),at=d.c.clone().applyQuaternion(p.mesh.quaternion.copy(p.body.quaternion)).add(p.body.position),q=modelPiece(d,at,{gen:1,own:true});q.body.quaternion.copy(p.body.quaternion);q.mesh.quaternion.copy(p.body.quaternion);release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
+// Split broken imported sections into up to 27 smaller textured fragments.
+// Grouping uses each triangle's centroid, preserving its original material and UVs.
+function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,axes=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=Array.from({length:27},()=>new Map());
+ g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,bin=axes.map(axis=>{const center=(a[o+axis]+a[o+S+axis]+a[o+2*S+axis])/3,extent=Math.max(.001,p.size[axis]);return Math.max(0,Math.min(2,Math.floor((center/extent+.5)*3)))}),index=bin[0]+3*bin[1]+9*bin[2],list=bucket(parts[index],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
+ for(const m of parts){if(!m.size)continue;const d=makeData([...m]),at=d.c.clone().applyQuaternion(p.body.quaternion).add(p.body.position),q=modelPiece(d,at,{gen:1,own:true});q.body.quaternion.copy(p.body.quaternion);q.mesh.quaternion.copy(p.body.quaternion);release(q);q.body.velocity.set(rnd(-2.4,2.4),rnd(0,3),rnd(-2.4,2.4))}}
 let street=null;
 function buildModel(){if(street?.userData.from!==model){if(street)scene.remove(street);street=null;const d=model.ground;if(d){street=new THREE.Mesh(d.g,d.mats);street.position.copy(d.c);street.receiveShadow=true;street.userData.from=model;scene.add(street)}}
  puddles.position.y=.06;
