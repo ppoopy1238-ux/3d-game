@@ -134,7 +134,6 @@ function choose(k){
  document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===k));
  showToast(GUNS[k].name)
 }
-document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===k));showToast(GUNS[k].name)}
 $('#bottom').innerHTML=Object.entries(GUNS).map(([k,g],i)=>`<button class="weapon" data-weapon="${k}"><strong>${g.name} <span class="key">${i+1}</span></strong>${g.info}</button>`).join('');
 document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>choose(b.dataset.weapon));
 const ball=new THREE.SphereGeometry(1,12,8),tracer=new THREE.MeshBasicMaterial({color:0xffd27a});
