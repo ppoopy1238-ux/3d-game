@@ -154,10 +154,9 @@ puddles.material.uniforms.mask.value=new THREE.CanvasTexture(mc);puddles.materia
 // post-processing and quality levels
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:2}));composer.addPass(new RenderPass(scene,camera));
 const ao=new GTAOPass(scene,camera,innerWidth,innerHeight),hide=ao.overrideVisibility.bind(ao);ao.overrideVisibility=()=>{hide();scene.traverse(o=>{if(o.isSprite||o===puddles||o===sky)o.visible=false})};composer.addPass(ao);
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2));composer.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2);composer.addPass(bloom);composer.addPass(new OutputPass());
 const LEVELS=['LOW','MEDIUM','HIGH','ULTRA'];let quality=1;
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2);
-const bloomPass=composer.passes.find(p=>p instanceof UnrealBloomPass);
+
 const defaults={quality:1,resolution:100,ray:55,shadows:1,reflections:true,ao:true,bloom:55,view:100,debris:220};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('rubble-settings')||'{}')}}catch(e){}
