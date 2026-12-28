@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Rubble — Structural Destruction Sandbox</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;color:#edf2f7}#game{position:fixed;inset:0}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.topbar{position:absolute;top:16px;left:16px;display:flex;gap:9px}.brand,.status,#stats,#hint{background:#111923dc;border:1px solid #344150;border-radius:9px;padding:10px 12px}.brand{font-weight:900;letter-spacing:.16em;font-size:13px}.status{font-size:10px;color:#9eacbc}#stats{position:absolute;right:16px;top:16px;font-size:11px;color:#aab7c5;line-height:1.8}#stats b{color:white}#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 5px #000}#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}#bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px}.weapon{pointer-events:auto;min-width:116px;background:#101720ef;border:1px solid #344150;border-radius:9px;padding:10px;color:#aab7c5;font-size:10px;cursor:pointer;text-align:left}.weapon strong{display:block;color:white;font-size:12px;margin-bottom:4px}.weapon.active{border-color:#78b7ff;background:#172638}.key{float:right;color:#71869c}#hint{position:absolute;bottom:17px;left:16px;color:#91a0b1;font-size:10px;line-height:1.7}#prompt{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#0c1420bd,#05080ee8);pointer-events:auto}.panel{width:min(500px,calc(100% - 30px));padding:28px;border:1px solid #344150;background:#101720f5;border-radius:16px;box-shadow:0 25px 90px #0009}.panel h1{font-size:28px;letter-spacing:.08em;margin:0 0 8px}.panel p{color:#a9b6c5;line-height:1.6;font-size:13px}.panel button,#reset{background:#e7f1ff;color:#101720;border:0;border-radius:8px;padding:12px 18px;font-weight:800;cursor:pointer}#reset{position:absolute;right:16px;bottom:17px;pointer-events:auto;padding:10px 13px;font-size:10px}#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:#111923ef;border:1px solid #344150;border-radius:8px;padding:9px 13px;font-size:11px;opacity:0;transition:opacity .2s}#sound{position:absolute;right:16px;bottom:62px;pointer-events:auto;background:#111923eF;border:1px solid #344150;color:#dce8f5;border-radius:8px;padding:8px 10px;font-size:10px}@media(max-width:650px){#hint{display:none}.weapon{min-width:90px;padding:8px}.status{display:none}.topbar{top:9px;left:9px}#stats{top:9px;right:9px}}
-</style>
+#settingsBtn{position:absolute;right:16px;bottom:108px;pointer-events:auto;background:#111923ef;border:1px solid #344150;color:#dce8f5;border-radius:8px;padding:9px 12px;font-size:11px;cursor:pointer}#settingsPanel{display:none;position:absolute;inset:0;background:#05080edb;pointer-events:auto;place-items:center;padding:16px;z-index:20}#settingsPanel.open{display:grid}.settings-card{width:min(620px,100%);max-height:min(85vh,760px);overflow:auto;background:#101720;border:1px solid #344150;border-radius:14px;padding:20px;box-shadow:0 25px 90px #000b}.settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.settings-head h2{margin:0;font-size:19px;letter-spacing:.08em}.settings-close{background:#273545!important;color:#eaf2fb!important;padding:8px 12px!important}.setting-row{display:grid;grid-template-columns:1fr minmax(150px,240px);gap:16px;align-items:center;padding:12px 0;border-top:1px solid #273441}.setting-row label{font-size:12px;color:#e3ebf4}.setting-row small{display:block;color:#8495a8;font-size:10px;margin-top:4px}.setting-row input[type=range]{width:100%;accent-color:#78b7ff}.setting-row select{width:100%;background:#1a2735;color:#edf2f7;border:1px solid #405166;border-radius:7px;padding:8px}.setting-value{color:#8fc4ff;font-size:11px;text-align:right}.settings-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.settings-actions button{background:#e7f1ff;color:#101720;border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}@media(max-width:520px){.setting-row{grid-template-columns:1fr}.setting-row small{max-width:280px}}</style>
 <script type="importmap">{"imports":{"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/","three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script></head><body>
 <div id="game"></div><div id="hud"><div class="topbar"><div class="brand">RUBBLE <span style="color:#79b9ff">/</span> STRUCTURAL SANDBOX</div><div class="status">CONNECTED BUILDING PHYSICS · 0.2</div></div>
 <div id="stats">LOOSE PIECES <b id="debris">0</b><br>STRUCTURE <b id="integrity">100%</b><br>FPS <b id="fps">--</b></div><div id="crosshair"></div>
 <div id="bottom"><button class="weapon active" data-weapon="cannon"><strong>01 · CANNON <span class="key">1</span></strong>Fast kinetic slug</button><button class="weapon" data-weapon="rocket"><strong>02 · ROCKET <span class="key">2</span></strong>Large blast radius</button><button class="weapon" data-weapon="wrecking"><strong>03 · WRECKING BALL <span class="key">3</span></strong>Heavy physical impact</button></div>
-<div id="hint">WASD move · SPACE jump · SHIFT sprint<br>Mouse aim · CLICK fire · 1-5 weapons · R rebuild · T unstick · ESC unlock</div><button id="sound">SOUND: ON</button><button id="reset">↻ RESET CITY</button><div id="toast"></div></div>
-<div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>Take down a whole city block. Columns and beams carry the load. Break critical supports and disconnected sections will collapse under gravity.</p><label style="display:block;margin-bottom:14px;font-size:12px">Load your own city model (.glb)<br><input id="file" type="file" accept=".glb"><br><span id="load"></span></label><button id="forget" style="display:block;margin-bottom:10px">Forget saved model</button><button id="start">ENTER SANDBOX</button><p style="font-size:11px;color:#7e8fa2">WASD to move · Mouse to look · Click to fire. Click the sound toggle to mute.</p><p style="font-size:10px;color:#77899c">Tokyo Scene [Gameready] by abhayexe · Sketchfab</p></div></div>
+<div id="hint">WASD move · SPACE jump · SHIFT sprint<br>Mouse aim · CLICK fire · 1-5 weapons · R rebuild · T unstick · ESC unlock</div><button id="sound">SOUND: ON</button><button id="settingsBtn">⚙ SETTINGS</button><button id="reset">↻ RESET CITY</button><div id="toast"></div></div>
+<div id="settingsPanel" aria-label="Game settings"><div class="settings-card"><div class="settings-head"><h2>GAME SETTINGS</h2><button class="settings-close" id="closeSettings">CLOSE</button></div><div id="settingsControls"></div><div class="settings-actions"><button id="resetSettings">RESET SETTINGS</button><button id="applySettings">DONE</button></div></div></div><div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>Take down a whole city block. Columns and beams carry the load. Break critical supports and disconnected sections will collapse under gravity.</p><label style="display:block;margin-bottom:14px;font-size:12px">Load your own city model (.glb)<br><input id="file" type="file" accept=".glb"><br><span id="load"></span></label><button id="forget" style="display:block;margin-bottom:10px">Forget saved model</button><button id="start">ENTER SANDBOX</button><p style="font-size:11px;color:#7e8fa2">WASD to move · Mouse to look · Click to fire. Click the sound toggle to mute.</p><p style="font-size:10px;color:#77899c">Tokyo Scene [Gameready] by abhayexe · Sketchfab</p></div></div>
 <script type="module">
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';import {Reflector} from 'three/addons/objects/Reflector.js';import {Sky} from 'three/addons/objects/Sky.js';
@@ -51,7 +51,7 @@ function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dus
  for(let i=0;i<8;i++){const signs=[i&1?1:-1,i&2?1:-1,i&4?1:-1],c=[x+signs[0]*s[0]/4,y+signs[1]*s[1]/4,z+signs[2]*s[2]/4],dims=s.map(v=>Math.max(.12,v*.46));const q=part(...c,...dims,p.m,25,{gen:1});release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
 function damage(p,amt,imp){p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
 function stability(){dirty=false;const seen=new Set(pieces.filter(p=>p.fixed&&p.anchored)),stack=[...seen];while(stack.length)for(const q of stack.pop().n)if(!seen.has(q)){seen.add(q);stack.push(q)}
- const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>220)remove(debris.shift())}
+ const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>debrisLimit)remove(debris.shift())}
 function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
  for(let l=0;l<floors;l++){const y=l*H;
   for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++){const c=part(ox+i*W,y+H/2,oz+k*W,.5,H,.5,'concrete',170);if(l)link(c,cols[[i,k]]);else c.anchored=true;cols[[i,k]]=c}
@@ -155,10 +155,61 @@ puddles.material.uniforms.mask.value=new THREE.CanvasTexture(mc);puddles.materia
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:2}));composer.addPass(new RenderPass(scene,camera));
 const ao=new GTAOPass(scene,camera,innerWidth,innerHeight),hide=ao.overrideVisibility.bind(ao);ao.overrideVisibility=()=>{hide();scene.traverse(o=>{if(o.isSprite||o===puddles||o===sky)o.visible=false})};composer.addPass(ao);
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2));composer.addPass(new OutputPass());
-const LEVELS=['LOW','HIGH','ULTRA'];let quality=1;const gfxBtn=document.createElement('button');gfxBtn.id='sound';gfxBtn.style.bottom='100px';$('#hud').appendChild(gfxBtn);
-function setQuality(q){quality=q;const pr=Math.min(devicePixelRatio,[.9,1.25,1.6][q]),size=[1024,2048,3072][q];renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
- ao.enabled=q===2;puddles.visible=q>0;sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null;gfxBtn.textContent='GRAPHICS: '+LEVELS[q]+' (G)'}
-gfxBtn.onclick=()=>setQuality((quality+1)%3);addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)setQuality((quality+1)%3)});addEventListener('resize',()=>setQuality(quality));setQuality(1);
+const LEVELS=['LOW','MEDIUM','HIGH','ULTRA'];let quality=1;
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,2);
+const bloomPass=composer.passes.find(p=>p instanceof UnrealBloomPass);
+const defaults={quality:1,resolution:100,ray:55,shadows:1,reflections:true,ao:true,bloom:55,view:100,debris:220};
+let settings={...defaults};
+try{settings={...defaults,...JSON.parse(localStorage.getItem('rubble-settings')||'{}')}}catch(e){}
+let debrisLimit=settings.debris;
+const settingsPanel=$('#settingsPanel'),settingsControls=$('#settingsControls');
+settingsControls.innerHTML=[
+ ['quality','Graphics preset','select',['Low','Medium','High','Ultra']],
+ ['resolution','Resolution scale','range',50,150,5,'%'],
+ ['ray','Ray-tracing-style effects','range',0,100,5,'%'],
+ ['shadows','Shadow quality','select',['Off','Low','High','Ultra']],
+ ['reflections','Screen-space / puddle reflections','check'],
+ ['ao','Ambient occlusion','check'],
+ ['bloom','Bloom intensity','range',0,100,5,'%'],
+ ['view','View distance','range',50,150,5,'%'],
+ ['debris','Maximum loose debris','range',50,400,10,' pieces']
+].map(([id,label,type,...args])=>{let control='';
+ if(type==='select')control='<select id="set-'+id+'">'+args[0].map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select>';
+ else if(type==='check')control='<input id="set-'+id+'" type="checkbox">';
+ else control='<div><input id="set-'+id+'" type="range" min="'+args[0]+'" max="'+args[1]+'" step="'+args[2]+'"><div class="setting-value" id="val-'+id+'"></div></div>';
+ return '<div class="setting-row"><label for="set-'+id+'">'+label+'<small>'+({ray:'Controls the strength of visual effects; this is not hardware ray tracing.',resolution:'Lower values improve performance on less powerful devices.',view:'Adjusts fog and camera distance.',debris:'Limits the number of simulated loose pieces.'}[id]||'')+'</small></label><div>'+control+'</div></div>';
+ }).join('');
+function applySettings(){
+ const q=+settings.quality,pr=Math.min(devicePixelRatio,[.65,.85,1.1,1.35][q])*(settings.resolution/100),shadow=[0,512,1024,2048][+settings.shadows];
+ renderer.setPixelRatio(Math.max(.4,Math.min(2,pr)));renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(Math.max(.4,Math.min(2,pr)));composer.setSize(innerWidth,innerHeight);
+ sun.castShadow=shadow>0;if(shadow){sun.shadow.mapSize.set(shadow,shadow);sun.shadow.map?.dispose();sun.shadow.map=null}
+ ao.enabled=!!settings.ao&&settings.ray>0;
+ if('blendIntensity' in ao)ao.blendIntensity=settings.ray/100;
+ puddles.visible=!!settings.reflections&&q>0;
+ bloom.strength=(settings.bloom/100)*.9;
+ const far=145*(settings.view/100);camera.far=220*(settings.view/100);camera.updateProjectionMatrix();scene.fog.near=55*(settings.view/100);scene.fog.far=Math.max(scene.fog.near+10,far);
+ debrisLimit=+settings.debris;
+ $('#settingsBtn').textContent='⚙ SETTINGS · '+LEVELS[q].toUpperCase();
+ try{localStorage.setItem('rubble-settings',JSON.stringify(settings))}catch(e){}
+}
+function syncSettings(){
+ for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris']){
+  const el=$('#set-'+k);if(!el)continue;
+  if(el.type==='checkbox')el.checked=!!settings[k];else el.value=settings[k];
+  const val=$('#val-'+k);if(val)val.textContent=settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');
+ }
+ applySettings();
+}
+function setQuality(q){settings.quality=(q+LEVELS.length)%LEVELS.length;syncSettings()}
+$('#settingsBtn').onclick=()=>{syncSettings();settingsPanel.classList.add('open');if(document.pointerLockElement)document.exitPointerLock()};
+$('#closeSettings').onclick=$('#applySettings').onclick=()=>settingsPanel.classList.remove('open');
+$('#resetSettings').onclick=()=>{settings={...defaults};syncSettings()};
+for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris']){
+ const el=$('#set-'+k);el.addEventListener('input',()=>{settings[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'?+el.value:+el.value);const val=$('#val-'+k);if(val)val.textContent=settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');applySettings()});
+ el.addEventListener('change',()=>{settings[k]=el.type==='checkbox'?el.checked:+el.value;applySettings()});
+}
+addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!settingsPanel.classList.contains('open'))setQuality(settings.quality+1);if(e.code==='Escape')settingsPanel.classList.remove('open')});
+addEventListener('resize',()=>applySettings());syncSettings();
 function fireball(pos,r){for(let i=0;i<6;i++){const m=new THREE.SpriteMaterial({map:soft,color:new THREE.Color(12,4,1),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),o=new THREE.Sprite(m);o.position.copy(pos);scene.add(o);effects.push({o,m,s:r*rnd(.15,.3),age:0,life:rnd(.3,.6),v:new V(rnd(-4,4),rnd(0,5),rnd(-4,4))})}}
 // imported model: cut into grid chunks, each one a destructible piece
 let model=null;
