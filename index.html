@@ -8,8 +8,9 @@
 <div id="stats">LOOSE PIECES <b id="debris">0</b><br>STRUCTURE <b id="integrity">100%</b><br>FPS <b id="fps">--</b></div><div id="crosshair"></div>
 <div id="bottom"><button class="weapon active" data-weapon="cannon"><strong>01 · CANNON <span class="key">1</span></strong>Fast kinetic slug</button><button class="weapon" data-weapon="rocket"><strong>02 · ROCKET <span class="key">2</span></strong>Large blast radius</button><button class="weapon" data-weapon="wrecking"><strong>03 · WRECKING BALL <span class="key">3</span></strong>Heavy physical impact</button></div>
 <div id="hint">WASD move · SPACE jump · SHIFT sprint<br>Mouse aim · CLICK fire · 1-5 weapons · R rebuild · ESC unlock</div><button id="sound">SOUND: ON</button><button id="reset">↻ RESET CITY</button><div id="toast"></div></div>
-<div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>Take down a whole city block. Columns and beams carry the load. Break critical supports and disconnected sections will collapse under gravity.</p><button id="start">ENTER SANDBOX</button><p style="font-size:11px;color:#7e8fa2">WASD to move · Mouse to look · Click to fire. Click the sound toggle to mute.</p></div></div>
+<div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>Take down a whole city block. Columns and beams carry the load. Break critical supports and disconnected sections will collapse under gravity.</p><label style="display:block;margin-bottom:14px;font-size:12px">Load your own city model (.glb)<br><input id="file" type="file" accept=".glb"><br><span id="load"></span></label><button id="forget" style="display:block;margin-bottom:10px">Forget saved model</button><button id="start">ENTER SANDBOX</button><p style="font-size:11px;color:#7e8fa2">WASD to move · Mouse to look · Click to fire. Click the sound toggle to mute.</p></div></div>
 <script type="module">
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';import {Reflector} from 'three/addons/objects/Reflector.js';import {Sky} from 'three/addons/objects/Sky.js';
 import * as THREE from 'three';import * as CANNON from 'cannon-es';
 const $=s=>document.querySelector(s),mount=$('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8797a7);scene.fog=new THREE.Fog(0x8797a7,55,145);
@@ -48,7 +49,7 @@ function release(p){if(!p.fixed)return;p.fixed=false;for(const q of p.n)q.n.dele
 function remove(p){if(!p.alive)return;p.alive=false;for(const q of p.n)q.n.delete(p);p.n.clear();world.removeBody(p.body);scene.remove(p.mesh);pieces.splice(pieces.indexOf(p),1);dirty=true}
 function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dust(new V(x,y,z),.6);if(g)return;
  const a=s.indexOf(Math.max(...s)),h=[...s];h[a]/=2;const b=h.indexOf(Math.max(...h));h[b]/=2;
- for(const i of [-1,1])for(const j of [-1,1]){const c=[x,y,z];c[a]+=i*s[a]/4;c[b]+=j*h[b]/2;const q=part(...c,...h.map(v=>v*.9),p.m,25,{gen:1});release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
+ for(const i of [-1,1])for(const j of [-1,1]){const c=[x,y,z];c[a]+=i*s[a]/4;c[b]+=j*h[b]/2;const q=part(...c,...h.map(v=>Math.min(v*.9,p.cap||9)),p.m,25,{gen:1});release(q);q.body.velocity.set(rnd(-3,3),rnd(0,4),rnd(-3,3))}}
 function damage(p,amt,imp){p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
 function stability(){dirty=false;const seen=new Set(pieces.filter(p=>p.fixed&&p.anchored)),stack=[...seen];while(stack.length)for(const q of stack.pop().n)if(!seen.has(q)){seen.add(q);stack.push(q)}
  const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>220)remove(debris.shift())}
@@ -60,7 +61,7 @@ function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
   for(let k=0;k<nz;k++)for(const i of [0,nx])wall(ox+i*W,oz+k*W+W/2,.3,W-.5,[i,k],[i,k+1]);
   for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const s=part(ox+i*W+W/2,y+H+.01,oz+k*W+W/2,W-.5,.22,W-.5,l===floors-1?'roof':'concrete',90);for(const d of [[i,k],[i+1,k],[i,k+1],[i+1,k+1]])link(s,cols[d])}}}
 function prop(list){let prev;for(const a of list){const p=part(...a,{prop:true});if(prev)link(prev,p);else p.anchored=true;prev=p}}
-function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;
+function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;if(model){buildModel();return}
  const lots=[[-5,-5,2,2,4,'brick'],[-30,-30,2,2,5,'office'],[-6,-30,3,2,3,'stone'],[21,-30,2,2,6,'office'],[-30,-6,2,3,3,'stone'],[21,-6,2,3,4,'brick'],[-30,21,2,2,3,'brick'],[21,21,2,2,4,'stone']];
  lots.forEach(a=>building(...a));
  for(const [x,z,c] of [[-12,8,'red'],[12,-6,'blue'],[-4,-12.5,'yellow'],[7,15.5,'red'],[-16,-20,'blue']]){prop([[x,.7,z,4,.8,1.9,c,60],[x-.3,1.45,z,2,.7,1.8,'glass',20]])}
@@ -165,6 +166,37 @@ function setQuality(q){quality=q;const pr=Math.min(devicePixelRatio,[1,1.35,2][q
  ao.enabled=q===2;puddles.visible=q>0;sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null;gfxBtn.textContent='GRAPHICS: '+LEVELS[q]+' (G)'}
 gfxBtn.onclick=()=>setQuality((quality+1)%3);addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)setQuality((quality+1)%3)});addEventListener('resize',()=>setQuality(quality));setQuality(1);
 function fireball(pos,r){for(let i=0;i<6;i++){const m=new THREE.SpriteMaterial({map:soft,color:new THREE.Color(12,4,1),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),o=new THREE.Sprite(m);o.position.copy(pos);scene.add(o);effects.push({o,m,s:r*rnd(.15,.3),age:0,life:rnd(.3,.6),v:new V(rnd(-4,4),rnd(0,5),rnd(-4,4))})}}
+// imported model: cut into grid chunks, each one a destructible piece
+let model=null;
+function chunk(root,C){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),size=box.getSize(new V()),mid=box.getCenter(new V()),k=80/Math.max(size.x,size.z),cells=new Map();let count=0;
+ function add(a,b,c,m,depth){const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),e=[d(a,b),d(b,c),d(c,a)],L=Math.max(...e);
+  if(L>C&&depth<8){const i=e.indexOf(L),t=[a,b,c],p=t[i],q=t[(i+1)%3],r=t[(i+2)%3],h=p.map((v,j)=>(v+q[j])/2);add(p,h,r,m,depth+1);add(h,q,r,m,depth+1);return}
+  const key=[0,1,2].map(j=>Math.floor((a[j]+b[j]+c[j])/3/C)).join();let cell=cells.get(key);if(!cell)cells.set(key,cell=new Map());let list=cell.get(m);if(!list){cell.set(m,list=[]);count++}list.push(a,b,c)}
+ root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,T=g.attributes.uv,I=g.index,nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),flip=o.matrixWorld.determinant()<0,v=new V(),n=new V();
+  const vert=i=>{v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);N?n.fromBufferAttribute(N,i).applyMatrix3(nm).normalize():n.set(0,1,0);return[(v.x-mid.x)*k,(v.y-box.min.y)*k+.04,(v.z-mid.z)*k,n.x,n.y,n.z,T?T.getX(i):0,T?T.getY(i):0]};
+  for(let t=0,l=I?I.count:P.count;t<l;t+=3){const [a,b,c]=[0,1,2].map(j=>vert(I?I.getX(t+j):t+j));add(a,flip?c:b,flip?b:c,o.material,0)}});
+ return{cells,count}}
+function prepare(root){let C=4,r=chunk(root,C);while(r.count>1500&&C<14)r=chunk(root,C*=1.35);
+ const done=new Set();return [...r.cells.values()].map(cell=>{const data=[],mats=[],g=new THREE.BufferGeometry();let start=0;
+  for(const [m,list] of cell){for(const v of list)data.push(...v);g.addGroup(start,list.length,mats.length);start+=list.length;mats.push(m);
+   if(!done.has(m)){done.add(m);m.side=THREE.DoubleSide;if(m.emissive?.getHex())m.emissiveIntensity*=4}}
+  const buf=new THREE.InterleavedBuffer(new Float32Array(data),8);g.setAttribute('position',new THREE.InterleavedBufferAttribute(buf,3,0));g.setAttribute('normal',new THREE.InterleavedBufferAttribute(buf,3,3));g.setAttribute('uv',new THREE.InterleavedBufferAttribute(buf,2,6));
+  g.computeBoundingBox();const b=g.boundingBox.clone(),c=b.getCenter(new V());g.translate(-c.x,-c.y,-c.z);g.computeBoundingSphere();return{g,mats,b,c,s:b.getSize(new V())}})}
+function buildModel(){const list=model.map(d=>{const {c,s}=d,p=part(c.x,c.y,c.z,...[s.x,s.y,s.z].map(v=>Math.max(.2,v*.8)),'concrete',80,{cap:1.4});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);p.anchored=d.b.min.y<1;p.b=d.b.clone().expandByScalar(.3);return p});
+ list.forEach((p,i)=>{for(let j=i+1;j<list.length;j++)if(p.b.intersectsBox(list[j].b))link(p,list[j])});
+ // floating details (signs, wires) with no path to the ground hold themselves up until hit
+ const seen=new Set(),grow=p=>{const st=[p];seen.add(p);while(st.length)for(const q of st.pop().n)if(!seen.has(q)){seen.add(q);st.push(q)}};
+ list.filter(p=>p.anchored).forEach(grow);for(const p of list)if(!seen.has(p)){p.anchored=true;grow(p)}
+ total=pieces.length;dirty=false;player.position.set(0,1.08,49);player.velocity.set(0,0,0);yaw=pitch=0;showToast('Model ready')}
+const draco=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/draco/gltf/'),loader=new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+const say=t=>$('#load').textContent=t;
+async function load(blob){say('Loading and cutting the model into pieces. This can take a while.');
+ try{const gltf=await loader.parseAsync(await blob.arrayBuffer(),'');await new Promise(r=>setTimeout(r,50));model=prepare(gltf.scene);buildCity();say(model.length+' destructible pieces ready. Press Enter sandbox.');return true}catch(err){console.error(err);say('Could not load this model: '+err.message)}}
+// a picked file is remembered in this browser only, never uploaded
+const saved=(mode,run)=>new Promise((ok,no)=>{const r=indexedDB.open('rubble',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onerror=no;r.onsuccess=()=>{const t=r.result.transaction('m',mode),q=run(t.objectStore('m'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=no}});
+$('#file').onchange=async e=>{const f=e.target.files[0];if(f&&await load(f))saved('readwrite',m=>m.put(f,'city')).catch(()=>say('Loaded, but this browser could not save it for next time.'))};
+$('#forget').onclick=()=>saved('readwrite',m=>m.delete('city')).then(()=>location.reload()).catch(()=>say('Could not clear the saved model.'));
+(async()=>{let f=await saved('readonly',m=>m.get('city')).catch(()=>null);if(!f){const r=await fetch('models/city.glb').catch(()=>null);if(r?.ok)f=await r.blob()}if(f)load(f)})();
 buildCity();choose('rifle');
 let frames=0,time=0;const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
