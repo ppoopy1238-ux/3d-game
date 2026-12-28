@@ -29,9 +29,9 @@ const MATS={brick:mat(tex('#8d4a38',bricks)),stone:mat(tex('#b8ac96',windows)),o
  concrete:mat(tex('#999a96')),roof:mat(tex('#55585a')),wood:mat(tex('#6b4a30')),leaf:mat(tex('#3f6b32')),metal:mat(tex('#444b52'),{metalness:.7,roughness:.4}),
  red:mat(tex('#a3231f'),{metalness:.5,roughness:.3}),blue:mat(tex('#1f4f94'),{metalness:.5,roughness:.3}),yellow:mat(tex('#d6a51d'),{metalness:.5,roughness:.3}),
  glass:mat(null,{color:0x14222e,metalness:.8,roughness:.1}),lamp:mat(null,{color:0xfff2c0,emissive:0x886622})};
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(tex('#777873',g=>{g.strokeStyle='#5d5e5a';for(let i=0;i<=256;i+=64){g.strokeRect(i,0,1,256);g.strokeRect(0,i,256,1)}},55)));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const groundDecor=new THREE.Group();scene.add(groundDecor);const floor=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(tex('#777873',g=>{g.strokeStyle='#5d5e5a';for(let i=0;i<=256;i+=64){g.strokeRect(i,0,1,256);g.strokeRect(0,i,256,1)}},55)));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;groundDecor.add(floor);
 const asphalt=mat(tex('#303236'),{roughness:1}),paint=new THREE.MeshBasicMaterial({color:0xe8c84a});
-function flat(x,z,w,d,m,y){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o)}
+function flat(x,z,w,d,m,y){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;groundDecor.add(o)}
 for(const a of [-14,14]){flat(a,0,8,110,asphalt,.01);flat(0,a,110,8,asphalt,.012);for(let i=-52;i<53;i+=5){flat(a,i,.18,2,paint,.02);flat(i,a,2,.18,paint,.022)}}
 const floorBody=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:groundMat});floorBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(floorBody);
 scene.background=new THREE.Color(0x9fc3e6);scene.fog.color.set(0x9fc3e6);sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50});sun.shadow.camera.updateProjectionMatrix();
@@ -61,13 +61,13 @@ function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
   for(let k=0;k<nz;k++)for(const i of [0,nx])wall(ox+i*W,oz+k*W+W/2,.3,W-.5,[i,k],[i,k+1]);
   for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const s=part(ox+i*W+W/2,y+H+.01,oz+k*W+W/2,W-.5,.22,W-.5,l===floors-1?'roof':'concrete',90);for(const d of [[i,k],[i+1,k],[i,k+1],[i+1,k+1]])link(s,cols[d])}}}
 function prop(list){let prev;for(const a of list){const p=part(...a,{prop:true});if(prev)link(prev,p);else p.anchored=true;prev=p}}
-function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;if(model){buildModel();return}
+function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groundDecor.visible=!model;if(model){buildModel();return}
  const lots=[[-5,-5,2,2,4,'brick'],[-30,-30,2,2,5,'office'],[-6,-30,3,2,3,'stone'],[21,-30,2,2,6,'office'],[-30,-6,2,3,3,'stone'],[21,-6,2,3,4,'brick'],[-30,21,2,2,3,'brick'],[21,21,2,2,4,'stone']];
  lots.forEach(a=>building(...a));
  for(const [x,z,c] of [[-12,8,'red'],[12,-6,'blue'],[-4,-12.5,'yellow'],[7,15.5,'red'],[-16,-20,'blue']]){prop([[x,.7,z,4,.8,1.9,c,60],[x-.3,1.45,z,2,.7,1.8,'glass',20]])}
  for(let i=-30;i<=30;i+=12){for(const z of [-9,9])prop([[i,2,z,.2,4,.2,'metal',30],[i,4.15,z,.8,.3,.4,'lamp',10]]);prop([[i+4,1,19,.4,2,.4,'wood',40],[i+4,2.9,19,2,1.8,2,'leaf',30]])}
  total=pieces.length;dirty=false;showToast('City rebuilt')}
-const player=new CANNON.Body({mass:78,material:groundMat,position:new CANNON.Vec3(0,1.08,20),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(.48));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
+const PLAYER_RADIUS=.36,PLAYER_EYE=1.25;const player=new CANNON.Body({mass:78,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
 const GUNS={rifle:{name:'Assault rifle',info:'Hold to spray',rate:90,speed:150,dmg:22,r:0,size:.05,spread:.012,len:.8},
@@ -124,7 +124,7 @@ $('#reset').onclick=buildCity;$('#start').onclick=()=>{audio();renderer.domEleme
 renderer.domElement.addEventListener('mousedown',e=>{if(e.button)return;if(!locked){renderer.domElement.requestPointerLock();return}firing=true;fire()});addEventListener('mouseup',()=>firing=false);
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;firing=false;$('#prompt').style.display=locked?'none':'grid'});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*.0022))});
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.repeat)return;const k=Object.keys(GUNS)[+e.code.replace('Digit','')-1];if(k)choose(k);if(e.code==='KeyR')buildCity();if(e.code==='KeyT'){player.position.set(0,1.08,model?49:20);player.velocity.set(0,0,0)}});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.repeat)return;const k=Object.keys(GUNS)[+e.code.replace('Digit','')-1];if(k)choose(k);if(e.code==='KeyR')buildCity();if(e.code==='KeyT'){player.position.set(0,PLAYER_RADIUS,0);player.velocity.set(0,0,0)}});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{firing=false;for(const k in keys)keys[k]=false});
 player.addEventListener('collide',e=>{if(Math.abs(e.contact.ni.y)>.45)groundedContacts=5});
 // sky, sun and image-based lighting
@@ -184,7 +184,7 @@ function chunk(root,C){root.updateMatrixWorld(true);const box=new THREE.Box3().s
   if(g.attributes.tangent&&m.normalScale&&!m.userData.flipped){m.normalScale.y*=-1;m.userData.flipped=true}
   const vert=i=>{v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);N?n.fromBufferAttribute(N,i).applyMatrix3(nm).normalize():n.set(0,1,0);const u=T?T.getX(i):0,w=T?T.getY(i):0;
    return[(v.x-mid.x)*k,(v.y-street)*k+.04,(v.z-mid.z)*k,n.x,n.y,n.z,u,w,U?U.getX(i):u,U?U.getY(i):w,K?K.getX(i):1,K?K.getY(i):1,K?K.getZ(i):1]};
-  for(let t=0,l=I?I.count:P.count;t<l;t+=3){const [a,b,c]=[0,1,2].map(j=>vert(I?I.getX(t+j):t+j));add(a,flip?c:b,flip?b:c,m,0)}});
+  for(let t=0,l=I?I.count:P.count;t<l;t+=3){const [a,b,c]=[0,1,2].map(j=>vert(I?I.getX(t+j):t+j));const group=g.groups.find(gr=>t>=gr.start&&t<gr.start+gr.count);const material=Array.isArray(m)?m[group?.materialIndex??0]:m;add(a,flip?c:b,flip?b:c,material,0)}});
  return{cells,ground,draws}}
 function makeData(lists,clip){const data=new Float32Array(lists.reduce((n,l)=>n+l[1].length,0)),g=new THREE.BufferGeometry(),mats=[];let at=0;
  for(const [m,a] of lists){data.set(a,at);g.addGroup(at/S,a.length/S,mats.length);mats.push(m);at+=a.length}
@@ -207,7 +207,7 @@ function buildModel(){if(street?.userData.from!==model){if(street)scene.remove(s
  // floating details (signs, wires) with no path to the ground hold themselves up until hit
  const seen=new Set(),grow=p=>{const st=[p];seen.add(p);while(st.length)for(const q of st.pop().n)if(!seen.has(q)){seen.add(q);st.push(q)}};
  list.filter(p=>p.anchored).forEach(grow);for(const p of list)if(!seen.has(p)){p.anchored=true;grow(p)}
- total=pieces.length;dirty=false;player.position.set(0,1.08,49);player.velocity.set(0,0,0);yaw=pitch=0;showToast('Model ready')}
+ total=pieces.length;dirty=false;const spawnCandidates=[[0,0]];for(let r=.8;r<=12;r+=.8)for(let a=0;a<Math.PI*2;a+=Math.PI/8)spawnCandidates.push([Math.cos(a)*r,Math.sin(a)*r]);const spawn=spawnCandidates.find(([x,z])=>!list.some(p=>p.b.max.y>.15&&p.b.min.y<PLAYER_EYE+PLAYER_RADIUS&&p.b.min.x<x+.65&&p.b.max.x>x-.65&&p.b.min.z<z+.65&&p.b.max.z>z-.65))||[0,0];player.position.set(spawn[0],PLAYER_RADIUS,spawn[1]);player.velocity.set(0,0,0);yaw=pitch=0;showToast('Model ready')}
 const draco=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/draco/gltf/'),loader=new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
 const say=t=>$('#load').textContent=t;
 async function load(blob){say('Loading and cutting the model into pieces. This can take a while.');
@@ -244,7 +244,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(f||s){const v=(keys.ShiftLeft?13:8)/Math.hypot(f,s);player.velocity.x=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v;player.velocity.z=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v}else{player.velocity.x*=.86;player.velocity.z*=.86}
  if(keys.Space&&groundedContacts>0){player.velocity.y=6.4;groundedContacts=0}groundedContacts--;world.step(1/60,dt,3);processImpacts();
  player.position.x=Math.max(-52,Math.min(52,player.position.x));player.position.z=Math.max(-52,Math.min(52,player.position.z));
- camera.position.set(player.position.x,player.position.y+1.1,player.position.z);camera.rotation.set(pitch+rnd(-shake,shake)*.12,yaw+rnd(-shake,shake)*.12,rnd(-shake,shake)*.15,'YXZ');updateFx(dt);
+ camera.position.set(player.position.x,player.position.y+PLAYER_EYE,player.position.z);camera.rotation.set(pitch+rnd(-shake,shake)*.12,yaw+rnd(-shake,shake)*.12,rnd(-shake,shake)*.15,'YXZ');updateFx(dt);
  if(firing&&selected==='rifle')fire();kick*=.85;flash.intensity*=.6;gun.position.set(.32,-.27,-.45+kick);
  for(const p of debris)if(p.alive){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}
  updateProjectiles(dt);if(dirty)stability();
