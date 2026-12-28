@@ -61,12 +61,7 @@ function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
   for(let k=0;k<nz;k++)for(const i of [0,nx])wall(ox+i*W,oz+k*W+W/2,.3,W-.5,[i,k],[i,k+1]);
   for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const s=part(ox+i*W+W/2,y+H+.01,oz+k*W+W/2,W-.5,.22,W-.5,l===floors-1?'roof':'concrete',90);for(const d of [[i,k],[i+1,k],[i,k+1],[i+1,k+1]])link(s,cols[d])}}}
 function prop(list){let prev;for(const a of list){const p=part(...a,{prop:true});if(prev)link(prev,p);else p.anchored=true;prev=p}}
-function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groundDecor.visible=!model;if(model){buildModel();return}
- const lots=[[-5,-5,2,2,4,'brick'],[-30,-30,2,2,5,'office'],[-6,-30,3,2,3,'stone'],[21,-30,2,2,6,'office'],[-30,-6,2,3,3,'stone'],[21,-6,2,3,4,'brick'],[-30,21,2,2,3,'brick'],[21,21,2,2,4,'stone']];
- lots.forEach(a=>building(...a));
- for(const [x,z,c] of [[-12,8,'red'],[12,-6,'blue'],[-4,-12.5,'yellow'],[7,15.5,'red'],[-16,-20,'blue']]){prop([[x,.7,z,4,.8,1.9,c,60],[x-.3,1.45,z,2,.7,1.8,'glass',20]])}
- for(let i=-30;i<=30;i+=12){for(const z of [-9,9])prop([[i,2,z,.2,4,.2,'metal',30],[i,4.15,z,.8,.3,.4,'lamp',10]]);prop([[i+4,1,19,.4,2,.4,'wood',40],[i+4,2.9,19,2,1.8,2,'leaf',30]])}
- total=pieces.length;dirty=false;showToast('City rebuilt')}
+function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groundDecor.visible=false;if(!model){total=0;dirty=false;return}buildModel()}
 const PLAYER_RADIUS=.36,PLAYER_EYE=1.25;const player=new CANNON.Body({mass:78,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
@@ -236,8 +231,8 @@ async function loadHostedTokyo(){say('Loading Tokyo scene parts…');try{
  const gltf=await loader.parseAsync(JSON.stringify(json),new URL('models/tokyo/',location.href).href);
  await new Promise(r=>setTimeout(r,40));model=prepare(gltf.scene);buildCity();
  say(model.list.length+' destructible city sections ready.');
- }catch(err){console.warn('Tokyo model could not load:',err);say('Tokyo model files missing or invalid: '+err.message+'. Using the built-in test city.')}}
-(async()=>{let f=await saved('readonly',m=>m.get('city')).catch(()=>null);if(f)await load(f);else await loadHostedTokyo()})();
+ }catch(err){console.error('Tokyo model could not load:',err);say('Tokyo model could not load: '+err.message+'. Check the models/tokyo files and reload.')}}
+loadHostedTokyo();
 buildCity();choose('rifle');
 let frames=0,time=0;const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
