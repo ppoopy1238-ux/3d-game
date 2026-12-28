@@ -129,7 +129,7 @@ function buildWeapon(k){
  gunBox(.025,.075,.1,.16,-.045,-.38,'glow');
 }
 function choose(k){
- selected=k;gun.clear();gun.add(flash);flash.position.set(0,0,-1);buildWeapon(k);
+ selected=k;gun.clear();gun.add(flash);gun.scale.setScalar(.22);flash.position.set(0,0,-1.25);buildWeapon(k);
  document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===k));
  showToast(GUNS[k].name)
 }
@@ -400,7 +400,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.Space&&groundedContacts>0){player.velocity.y=6.4;groundedContacts=0}groundedContacts--;world.step(1/60,dt,3);processImpacts();
  player.position.x=Math.max(-52,Math.min(52,player.position.x));player.position.z=Math.max(-52,Math.min(52,player.position.z));
  camera.position.set(player.position.x,player.position.y+PLAYER_EYE,player.position.z);camera.rotation.set(pitch+rnd(-shake,shake)*.12,yaw+rnd(-shake,shake)*.12,rnd(-shake,shake)*.15,'YXZ');updateFx(dt);
- if(firing&&selected==='rifle')fire();kick*=.85;flash.intensity*=.6;gun.position.set(.32,-.27,-.45+kick);
+ if(firing&&selected==='rifle')fire();kick*=.85;flash.intensity*=.6;gun.position.set(.22,-.17,-.28+kick);
  for(const p of debris)if(p.alive){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}
  updateProjectiles(dt);if(dirty)stability();
  frames++;time+=dt;if(time>=.5){$('#fps').textContent=Math.round(frames/time);frames=time=0;$('#debris').textContent=debris.length;$('#integrity').textContent=Math.round(pieces.filter(p=>p.fixed).length/total*100)+'%'}
