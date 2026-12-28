@@ -189,7 +189,7 @@ function prepare(root){let C=4,r=chunk(root,C);while((r.cells.size>900||r.draws>
  for(const cell of [r.ground,...r.cells.values()])for(const m of cell.keys())if(!m.userData.ready){m.userData.ready=true;m.side=THREE.DoubleSide;if(m.emissive?.getHex())m.emissiveIntensity*=2}
  const list=[...r.cells].map(([key,cell])=>{const i=key.split(',').map(Number);return makeData([...cell],new THREE.Box3(new V(...i).multiplyScalar(C),new V(...i).addScalar(1).multiplyScalar(C)))});
  return{list,ground:r.ground.size?makeData([...r.ground]):null}}
-function modelPiece(d,pos,o){const size=d.s.toArray().map(v=>Math.max(.25,Math.round(v*3.8)/4)),p=part(pos.x,pos.y,pos.z,...size,'concrete',o.gen?18:42,{d,cap:1.4,...o});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);return p}
+function modelPiece(d,pos,o){const size=d.s.toArray().map(v=>Math.max(.25,Math.round(v*3.8)/4)),p=part(pos.x,pos.y,pos.z,...size,'concrete',o.gen?60:140,{d,cap:1.4,...o});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);return p}
 // breaking a model chunk cuts its own triangles into quarters, so textures carry over
 function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,[i,j]=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=[new Map(),new Map(),new Map(),new Map()];
  g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,mid=x=>a[o+x]+a[o+S+x]+a[o+2*S+x];const list=bucket(parts[(mid(i)>0)+2*(mid(j)>0)],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
