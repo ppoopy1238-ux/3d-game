@@ -216,7 +216,27 @@ async function load(blob){say('Loading and cutting the model into pieces. This c
 const saved=(mode,run)=>new Promise((ok,no)=>{const r=indexedDB.open('rubble',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onerror=no;r.onsuccess=()=>{const t=r.result.transaction('m',mode),q=run(t.objectStore('m'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=no}});
 $('#file').onchange=async e=>{const f=e.target.files[0];if(f&&await load(f))saved('readwrite',m=>m.put(f,'city')).catch(()=>say('Loaded, but this browser could not save it for next time.'))};
 $('#forget').onclick=()=>saved('readwrite',m=>m.delete('city')).then(()=>location.reload()).catch(()=>say('Could not clear the saved model.'));
-async function loadHostedTokyo(){say('Loading Tokyo scene and preparing destructible sections…');try{const gltf=await loader.loadAsync('models/tokyo/scene.gltf',e=>{if(e.total)say('Downloading Tokyo: '+Math.round(e.loaded/e.total*100)+'%')});await new Promise(r=>setTimeout(r,40));model=prepare(gltf.scene);buildCity();say(model.list.length+' destructible city sections ready.');}catch(err){console.warn('Tokyo model not found or could not load:',err);say('Tokyo model files not found. Add the extracted files to models/tokyo/. Using the built-in test city.')}}
+async function loadHostedTokyo(){say('Loading Tokyo scene parts…');try{
+ const names=['scene.bin.part1','scene.bin.part2','scene.bin.part3'];
+ const buffers=[];let received=0;
+ for(let i=0;i<names.length;i++){
+  say('Downloading Tokyo geometry part '+(i+1)+'/'+names.length+'…');
+  const response=await fetch('models/tokyo/'+names[i]);
+  if(!response.ok)throw new Error(names[i]+' returned HTTP '+response.status);
+  const buffer=await response.arrayBuffer();buffers.push(buffer);received+=buffer.byteLength;
+  say('Downloaded '+(i+1)+'/'+names.length+' geometry parts ('+(received/1048576).toFixed(1)+' MB)');
+ }
+ const joined=new Blob(buffers,{type:'application/octet-stream'});
+ say('Combining geometry parts and loading Tokyo scene…');
+ const gltfResponse=await fetch('models/tokyo/scene.gltf');
+ if(!gltfResponse.ok)throw new Error('scene.gltf returned HTTP '+gltfResponse.status);
+ const json=await gltfResponse.json();
+ if(!json.buffers||!json.buffers.length)throw new Error('scene.gltf does not reference a binary buffer');
+ json.buffers[0].uri=URL.createObjectURL(joined);
+ const gltf=await loader.parseAsync(JSON.stringify(json),new URL('models/tokyo/',location.href).href);
+ await new Promise(r=>setTimeout(r,40));model=prepare(gltf.scene);buildCity();
+ say(model.list.length+' destructible city sections ready.');
+ }catch(err){console.warn('Tokyo model could not load:',err);say('Tokyo model files missing or invalid: '+err.message+'. Using the built-in test city.')}}
 (async()=>{let f=await saved('readonly',m=>m.get('city')).catch(()=>null);if(f)await load(f);else await loadHostedTokyo()})();
 buildCity();choose('rifle');
 let frames=0,time=0;const clock=new THREE.Clock();
