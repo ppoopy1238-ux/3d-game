@@ -259,14 +259,15 @@ function syncSettings(){
  applySettings();
 }
 function setQuality(q){settings.quality=(q+LEVELS.length)%LEVELS.length;syncSettings()}
-$('#settingsBtn').onclick=()=>{syncSettings();settingsPanel.classList.add('open');if(document.pointerLockElement)document.exitPointerLock()};
+function openSettings(){syncSettings();settingsPanel.classList.add('open');if(document.pointerLockElement)document.exitPointerLock()}
+$('#settingsBtn').onclick=openSettings;
 $('#closeSettings').onclick=$('#applySettings').onclick=()=>settingsPanel.classList.remove('open');
 $('#resetSettings').onclick=()=>{settings={...defaults};syncSettings()};
 for(const k of ['quality','resolution','ray','shadows','reflections','ao','bloom','view','debris']){
  const el=$('#set-'+k);el.addEventListener('input',()=>{settings[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'?+el.value:+el.value);const val=$('#val-'+k);if(val)val.textContent=settings[k]+({resolution:'%',ray:'%',bloom:'%',view:'%',debris:' pieces'}[k]||'');applySettings()});
  el.addEventListener('change',()=>{settings[k]=el.type==='checkbox'?el.checked:+el.value;applySettings()});
 }
-addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!settingsPanel.classList.contains('open'))setQuality(settings.quality+1);if(e.code==='Escape')settingsPanel.classList.remove('open')});
+addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!settingsPanel.classList.contains('open')){const t=e.target;if(t instanceof HTMLElement&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();openSettings()}if(e.code==='Escape')settingsPanel.classList.remove('open')});
 addEventListener('resize',()=>applySettings());syncSettings();
 function fireball(pos,r){for(let i=0;i<6;i++){const m=new THREE.SpriteMaterial({map:soft,color:new THREE.Color(12,4,1),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),o=new THREE.Sprite(m);o.position.copy(pos);scene.add(o);effects.push({o,m,s:r*rnd(.15,.3),age:0,life:rnd(.3,.6),v:new V(rnd(-4,4),rnd(0,5),rnd(-4,4))})}}
 // imported model: cut into grid chunks, each one a destructible piece
