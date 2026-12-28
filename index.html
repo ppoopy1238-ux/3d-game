@@ -1,216 +1,70 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Rubble — Destruction Sandbox</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Rubble — Structural Destruction Sandbox</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,Arial}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;color:#edf2f7}
-#game{position:fixed;inset:0}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none}
-.topbar{position:absolute;top:18px;left:18px;display:flex;gap:10px;align-items:center}
-.brand{font-weight:900;letter-spacing:.16em;font-size:13px;background:#111923d9;border:1px solid #344150;padding:10px 13px;border-radius:9px}
-.status{font-size:11px;color:#9eacbc;background:#111923c9;border:1px solid #293747;padding:10px 12px;border-radius:9px}
-#stats{position:absolute;right:18px;top:18px;text-align:right;background:#111923d9;border:1px solid #344150;border-radius:9px;padding:10px 13px;font-size:11px;color:#9eacbc;line-height:1.8}
-#stats b{color:#fff;font-variant-numeric:tabular-nums}
-#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}
-#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 5px #000}
-#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}
-#bottom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:end}
-.weapon{pointer-events:auto;min-width:118px;background:#101720eF;border:1px solid #344150;border-radius:9px;padding:10px 12px;color:#aab7c5;font-size:11px;cursor:pointer;text-align:left}
-.weapon strong{display:block;color:#fff;font-size:12px;margin-bottom:4px}.weapon.active{border-color:#78b7ff;background:#172638}
-.key{float:right;color:#71869c;font-size:10px}
-#hint{position:absolute;bottom:22px;left:18px;color:#91a0b1;font-size:11px;line-height:1.7;background:#111923b8;padding:10px 13px;border-radius:8px}
-#prompt{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#0c1420b8,#05080edb);pointer-events:auto}
-.panel{width:min(490px,calc(100% - 32px));padding:30px;border:1px solid #344150;background:#101720f2;border-radius:16px;box-shadow:0 25px 90px #0009}
-.panel h1{font-size:28px;letter-spacing:.08em;margin:0 0 8px}.panel p{color:#a9b6c5;line-height:1.6;font-size:13px}
-.panel button,#reset{background:#e7f1ff;color:#101720;border:0;border-radius:8px;padding:12px 18px;font-weight:800;cursor:pointer}
-.panel .sub{color:#7e8fa2;font-size:11px;margin-top:15px}
-#toast{position:absolute;top:82px;left:50%;transform:translateX(-50%);background:#111923eF;border:1px solid #344150;border-radius:8px;padding:9px 13px;font-size:11px;color:#dce8f5;opacity:0;transition:opacity .2s}
-#reset{position:absolute;right:18px;bottom:18px;pointer-events:auto;padding:10px 13px;font-size:11px}
-@media(max-width:650px){#hint{display:none}.weapon{min-width:94px;padding:9px;font-size:10px}.topbar{top:10px;left:10px}.status{display:none}#stats{top:10px;right:10px}}
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;color:#edf2f7}#game{position:fixed;inset:0}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.topbar{position:absolute;top:16px;left:16px;display:flex;gap:9px}.brand,.status,#stats,#hint{background:#111923dc;border:1px solid #344150;border-radius:9px;padding:10px 12px}.brand{font-weight:900;letter-spacing:.16em;font-size:13px}.status{font-size:10px;color:#9eacbc}#stats{position:absolute;right:16px;top:16px;font-size:11px;color:#aab7c5;line-height:1.8}#stats b{color:white}#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 5px #000}#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}#bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px}.weapon{pointer-events:auto;min-width:116px;background:#101720ef;border:1px solid #344150;border-radius:9px;padding:10px;color:#aab7c5;font-size:10px;cursor:pointer;text-align:left}.weapon strong{display:block;color:white;font-size:12px;margin-bottom:4px}.weapon.active{border-color:#78b7ff;background:#172638}.key{float:right;color:#71869c}#hint{position:absolute;bottom:17px;left:16px;color:#91a0b1;font-size:10px;line-height:1.7}#prompt{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#0c1420bd,#05080ee8);pointer-events:auto}.panel{width:min(500px,calc(100% - 30px));padding:28px;border:1px solid #344150;background:#101720f5;border-radius:16px;box-shadow:0 25px 90px #0009}.panel h1{font-size:28px;letter-spacing:.08em;margin:0 0 8px}.panel p{color:#a9b6c5;line-height:1.6;font-size:13px}.panel button,#reset{background:#e7f1ff;color:#101720;border:0;border-radius:8px;padding:12px 18px;font-weight:800;cursor:pointer}#reset{position:absolute;right:16px;bottom:17px;pointer-events:auto;padding:10px 13px;font-size:10px}#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:#111923ef;border:1px solid #344150;border-radius:8px;padding:9px 13px;font-size:11px;opacity:0;transition:opacity .2s}#sound{position:absolute;right:16px;bottom:62px;pointer-events:auto;background:#111923eF;border:1px solid #344150;color:#dce8f5;border-radius:8px;padding:8px 10px;font-size:10px}@media(max-width:650px){#hint{display:none}.weapon{min-width:90px;padding:8px}.status{display:none}.topbar{top:9px;left:9px}#stats{top:9px;right:9px}}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}
-</script>
-</head>
-<body>
-<div id="game"></div>
-<div id="hud">
- <div class="topbar"><div class="brand">RUBBLE <span style="color:#79b9ff">/</span> SANDBOX</div><div class="status">PHYSICS TEST BUILD · 0.1.0</div></div>
- <div id="stats">DEBRIS <b id="debris">0</b><br>BUILDING INTEGRITY <b id="integrity">100%</b><br>FPS <b id="fps">--</b></div>
- <div id="crosshair"></div>
- <div id="bottom">
-  <button class="weapon active" data-weapon="cannon"><strong>01 · CANNON</strong>Impact shell <span class="key">1</span></button>
-  <button class="weapon" data-weapon="rocket"><strong>02 · ROCKET</strong>Blast charge <span class="key">2</span></button>
-  <button class="weapon" data-weapon="wrecking"><strong>03 · WRECKING BALL</strong>Heavy mass <span class="key">3</span></button>
- </div>
- <div id="hint">WASD move · SPACE jump · SHIFT sprint<br>Mouse aim · CLICK fire · 1 / 2 / 3 weapons · R rebuild · ESC unlock</div>
- <button id="reset">↻ RESET BUILDING</button>
- <div id="toast"></div>
-</div>
-<div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>A physics-driven destruction playground. Explore the test yard, pick a weapon, and take the building apart one piece at a time.</p><button id="start">ENTER SANDBOX</button><div class="sub">WASD to move · Mouse to look · Click to fire · Press ESC to release the mouse</div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script></head><body>
+<div id="game"></div><div id="hud"><div class="topbar"><div class="brand">RUBBLE <span style="color:#79b9ff">/</span> STRUCTURAL SANDBOX</div><div class="status">CONNECTED BUILDING PHYSICS · 0.2</div></div>
+<div id="stats">LOOSE PIECES <b id="debris">0</b><br>STRUCTURE <b id="integrity">100%</b><br>FPS <b id="fps">--</b></div><div id="crosshair"></div>
+<div id="bottom"><button class="weapon active" data-weapon="cannon"><strong>01 · CANNON <span class="key">1</span></strong>Fast kinetic slug</button><button class="weapon" data-weapon="rocket"><strong>02 · ROCKET <span class="key">2</span></strong>Large blast radius</button><button class="weapon" data-weapon="wrecking"><strong>03 · WRECKING BALL <span class="key">3</span></strong>Heavy physical impact</button></div>
+<div id="hint">WASD move · SPACE jump · SHIFT sprint<br>Mouse aim · CLICK fire · 1/2/3 weapons · R rebuild · ESC unlock</div><button id="sound">SOUND: ON</button><button id="reset">↻ RESET BUILDING</button><div id="toast"></div></div>
+<div id="prompt"><div class="panel"><h1>RUBBLE</h1><p>Take down a connected three-storey structure. Columns and beams carry the load. Break critical supports and disconnected sections will collapse under gravity.</p><button id="start">ENTER SANDBOX</button><p style="font-size:11px;color:#7e8fa2">WASD to move · Mouse to look · Click to fire. Click the sound toggle to mute.</p></div></div>
 <script type="module">
-import * as THREE from 'three';
-import * as CANNON from 'cannon-es';
-
-const mount=document.querySelector('#game');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x8797a7);
-scene.fog=new THREE.Fog(0x8797a7,55,145);
-const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,220);
-camera.position.set(0,2.1,17);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-mount.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xdceaff,0x39424b,2.0));
-const sun=new THREE.DirectionalLight(0xffe2bf,3.1);sun.position.set(-24,38,18);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;sun.shadow.bias=-.0002;scene.add(sun);
-
-const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});
-world.allowSleep=true;world.broadphase=new CANNON.SAPBroadphase(world);
-world.solver.iterations=10;world.solver.tolerance=.001;
-const matGround=new CANNON.Material('ground'),matBlock=new CANNON.Material('block'),matBall=new CANNON.Material('ball');
-world.addContactMaterial(new CANNON.ContactMaterial(matGround,matBlock,{friction:.82,restitution:.08}));
-world.addContactMaterial(new CANNON.ContactMaterial(matBlock,matBlock,{friction:.62,restitution:.12}));
-world.addContactMaterial(new CANNON.ContactMaterial(matBall,matBlock,{friction:.45,restitution:.28}));
-world.addContactMaterial(new CANNON.ContactMaterial(matGround,matBall,{friction:.55,restitution:.38}));
-
-const groundMat=new THREE.MeshStandardMaterial({color:0x59636b,roughness:.95});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const groundBody=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:matGround});groundBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(groundBody);
-
-// Yard markings and distant blockout skyline
-const grid=new THREE.GridHelper(180,90,0x9ba9b3,0x78858f);grid.position.y=.012;scene.add(grid);
-const skylineMat=new THREE.MeshStandardMaterial({color:0x667581,roughness:1});
-for(let i=0;i<34;i++){const w=3+Math.random()*7,h=5+Math.random()*20,d=3+Math.random()*6;const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),skylineMat);const a=Math.random()*Math.PI*2,r=65+Math.random()*38;m.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);m.receiveShadow=true;m.castShadow=true;scene.add(m);}
-
-// Static collision walls around the playable test pad
-function staticBox(x,y,z,sx,sy,sz){const b=new CANNON.Body({mass:0,shape:new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)),position:new CANNON.Vec3(x,y,z),material:matGround});world.addBody(b);}
-staticBox(0,3,-35,90,6,1);staticBox(-35,3,0,1,6,70);staticBox(35,3,0,1,6,70);
-
-const blockGeo=new THREE.BoxGeometry(1.45,.92,.72);
-const blockMats=[0x9b9da0,0xaaa9a3,0x8f969b,0xb3ada2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.92}));
-const debris=[],building=[];
-const maxDebris=260;
-function makeBlock(x,y,z,addToBuilding=true,rotY=0){
- const size=new CANNON.Vec3(.725,.46,.36);
- const body=new CANNON.Body({mass:12,material:matBlock,shape:new CANNON.Box(size),position:new CANNON.Vec3(x,y,z),linearDamping:.08,angularDamping:.18});
- body.quaternion.setFromEuler(0,rotY,0);body.allowSleep=true;body.sleepSpeedLimit=.18;body.sleepTimeLimit=1.1;world.addBody(body);
- const mesh=new THREE.Mesh(blockGeo,blockMats[Math.floor(Math.random()*blockMats.length)]);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
- const item={body,mesh,building:addToBuilding,alive:true};debris.push(item);if(addToBuilding)building.push(item);return item;
-}
-function removeItem(item){if(!item.alive)return;item.alive=false;world.removeBody(item.body);scene.remove(item.mesh);const i=debris.indexOf(item);if(i>=0)debris.splice(i,1);}
-function buildBuilding(){
- for(const b of [...building])removeItem(b);building.length=0;
- // Four block walls with window gaps, six stories, plus a roof ring.
- const cols=7,rows=5,floors=7,spacing=1.48;
- for(let y=0;y<floors;y++){
-  for(let x=0;x<cols;x++){
-   for(let z=0;z<rows;z++){
-    const edge=x===0||x===cols-1||z===0||z===rows-1;
-    if(!edge)continue;
-    // Large window openings and a central doorway.
-    if(y>0&&y<6&&z===0&&x>1&&x<5&&y%2===1)continue;
-    if(y<2&&z===0&&x===3)continue;
-    if(y>1&&y<6&&x===0&&z===2&&y%2===0)continue;
-    makeBlock((x-(cols-1)/2)*spacing, .48+y*.94, -5+(z-(rows-1)/2)*spacing,true,(x===0||x===cols-1)?Math.PI/2:0);
-   }
-  }
+import * as THREE from 'three';import * as CANNON from 'cannon-es';
+const $=s=>document.querySelector(s),mount=$('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8797a7);scene.fog=new THREE.Fog(0x8797a7,55,145);
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,220);const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceaff,0x39424b,2));const sun=new THREE.DirectionalLight(0xffe2bf,3);sun.position.set(-24,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.allowSleep=true;world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.solver.tolerance=.001;
+const groundMat=new CANNON.Material('ground'),structMat=new CANNON.Material('structure'),metalMat=new CANNON.Material('metal');world.addContactMaterial(new CANNON.ContactMaterial(groundMat,structMat,{friction:.82,restitution:.06}));world.addContactMaterial(new CANNON.ContactMaterial(structMat,structMat,{friction:.68,restitution:.08}));world.addContactMaterial(new CANNON.ContactMaterial(groundMat,metalMat,{friction:.48,restitution:.32}));world.addContactMaterial(new CANNON.ContactMaterial(structMat,metalMat,{friction:.4,restitution:.24}));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({color:0x59636b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);const floorBody=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:groundMat});floorBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(floorBody);const grid=new THREE.GridHelper(180,90,0x9ba9b3,0x78858f);grid.position.y=.015;scene.add(grid);
+const skylineMat=new THREE.MeshStandardMaterial({color:0x667581,roughness:1});for(let i=0;i<30;i++){let w=3+Math.random()*7,h=5+Math.random()*20,d=3+Math.random()*6,a=Math.random()*Math.PI*2,r=65+Math.random()*35,m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),skylineMat);m.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);scene.add(m);}
+function staticBox(x,y,z,sx,sy,sz){let b=new CANNON.Body({mass:0,shape:new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)),position:new CANNON.Vec3(x,y,z),material:groundMat});world.addBody(b)}staticBox(0,3,-35,90,6,1);staticBox(-35,3,0,1,6,70);staticBox(35,3,0,1,6,70);
+let audioCtx=null,soundOn=true;function audio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+function tone(freq,dur,type='sine',gain=.08,slide=0){if(!soundOn)return;try{const c=audio(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(25,freq+slide),c.currentTime+dur);g.gain.setValueAtTime(gain,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+dur)}catch(e){}}
+function noise(dur=.35,gain=.12,low=90){if(!soundOn)return;try{const c=audio(),n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=low;g.gain.value=gain;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}catch(e){}}
+$('#sound').onclick=()=>{$('#sound').textContent='SOUND: '+(soundOn?'OFF':'ON');soundOn=!soundOn;if(soundOn){audio();tone(440,.08)}}; 
+const pieces=[],links=[],effects=[],projectiles=[];let looseCount=0;const palette={concrete:0x9da3a5,beam:0x747f88,column:0x87939a,wall:0xb4b0a5,floor:0x656f78,glass:0x8ab6c4};
+function part(x,y,z,sx,sy,sz,role='wall',hp=100){const body=new CANNON.Body({mass:role==='glass'?4:role==='floor'?35:role==='column'?28:role==='beam'?18:12,material:structMat,position:new CANNON.Vec3(x,y,z),linearDamping:.08,angularDamping:.2});body.addShape(new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)));body.allowSleep=true;body.sleepSpeedLimit=.16;body.sleepTimeLimit=.7;world.addBody(body);const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color:palette[role]||palette.wall,roughness:role==='glass'?.25:.9,metalness:role==='beam'?.25:0}));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const p={body,mesh,role,hp,maxHp:hp,alive:true,building:true,neighbors:new Set(),constraints:new Map(),anchored:false};pieces.push(p);return p}
+function connect(a,b){if(!a||!b||a===b||a.neighbors.has(b))return;const c=new CANNON.LockConstraint(a.body,b.body,{maxForce:2e6});world.addConstraint(c);a.neighbors.add(b);b.neighbors.add(a);a.constraints.set(b,c);b.constraints.set(a,c);links.push(c)}
+function disconnect(a,b){const c=a.constraints.get(b);if(c){world.removeConstraint(c);a.constraints.delete(b);b.constraints.delete(a)}a.neighbors.delete(b);b.neighbors.delete(a)}
+function buildBuilding(){for(const p of [...pieces])removePiece(p);pieces.length=0;links.length=0;
+ const xs=[-6,0,6],zs=[-5,0,5],levels=3,columns=Array.from({length:levels+1},()=>Array.from({length:3},()=>[])),beams=[];
+ // Load-bearing column segments at a 3x3 grid. The bottom row are the foundations.
+ for(let l=0;l<levels;l++)for(let ix=0;ix<3;ix++)for(let iz=0;iz<3;iz++){let p=part(xs[ix],.95+l*3.05,zs[iz],.72,3.05,.72,'column',ix===1&&iz===1?145:190);columns[l][ix][iz]=p;if(l===0)p.anchored=true;else connect(columns[l-1][ix][iz],p)}
+ // Perimeter and interior beams at every floor/roof level, linked to columns.
+ for(let l=0;l<=levels;l++){beams[l]=[];let y=.95+l*3.05+1.53;for(let ix=0;ix<3;ix++)for(let iz=0;iz<3;iz++){if(ix<2){let b=part((xs[ix]+xs[ix+1])/2,y,zs[iz],6.15,.48,.55,'beam',135);connect(columns[Math.min(l,2)][ix][iz],b);connect(columns[Math.min(l,2)][ix+1][iz],b);beams[l].push(b)}if(iz<2){let b=part(xs[ix],y,(zs[iz]+zs[iz+1])/2,.55,.48,5.15,'beam',135);connect(columns[Math.min(l,2)][ix][iz],b);connect(columns[Math.min(l,2)][ix][iz+1],b);beams[l].push(b)}}}
+ // Floor plates and facade panels; these are connected to their surrounding frame.
+ for(let l=1;l<=levels;l++){let y=l*3.05+.08;for(let ix=0;ix<2;ix++)for(let iz=0;iz<2;iz++){let slab=part((xs[ix]+xs[ix+1])/2,y,(zs[iz]+zs[iz+1])/2,5.8,.22,4.8,'floor',115);for(const b of beams[l])if(Math.abs(b.body.position.x-slab.body.position.x)<3.2&&Math.abs(b.body.position.z-slab.body.position.z)<2.8)connect(slab,b)}
+  for(let ix=0;ix<2;ix++)for(const iz of [0,2]){let panel=part((xs[ix]+xs[ix+1])/2,y+1.35,zs[iz],5.7,2.55,.22,'wall',78);connect(panel,columns[l][ix][iz]);connect(panel,columns[l][ix+1][iz]);}
+  for(let iz=0;iz<2;iz++)for(const ix of [0,2]){let panel=part(xs[ix],y+1.35,(zs[iz]+zs[iz+1])/2,.22,2.55,4.7,'wall',78);connect(panel,columns[l][ix][iz]);connect(panel,columns[l][ix][iz+1]);}
  }
- // Interior floor slabs, intentionally split into physical sections.
- for(let y=1;y<floors;y+=2)for(let x=1;x<cols-1;x++)for(let z=1;z<rows-1;z+=2){
-  const slab=new CANNON.Body({mass:18,material:matBlock,shape:new CANNON.Box(new CANNON.Vec3(.72,.16,.72)),position:new CANNON.Vec3((x-3)*spacing,y*.94,-5+(z-2)*spacing)});
-  world.addBody(slab);const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.44,.32,1.44),new THREE.MeshStandardMaterial({color:0x777f85,roughness:1}));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const item={body:slab,mesh,building:true,alive:true};debris.push(item);building.push(item);
- }
- toast('Building reconstructed');
-}
+ // windows as lightweight panes that can shatter.
+ for(let l=0;l<2;l++)for(let ix=0;ix<2;ix++){let glass=part((xs[ix]+xs[ix+1])/2,2.4+l*3.05,-5.02,2.2,1.05,.08,'glass',20);connect(glass,columns[l][ix][0]);connect(glass,columns[l][ix+1][0]);}
+ updateStability();$('#toast').textContent='Three-storey frame reconstructed';showToast()}
+function removePiece(p){if(!p.alive)return;p.alive=false;for(const n of [...p.neighbors])disconnect(p,n);world.removeBody(p.body);scene.remove(p.mesh);const i=pieces.indexOf(p);if(i>=0)pieces.splice(i,1)}
+function updateStability(){const reached=new Set(),stack=pieces.filter(p=>p.alive&&p.anchored);for(const p of stack)reached.add(p);while(stack.length){const p=stack.pop();for(const n of p.neighbors)if(n.alive&&!reached.has(n)){reached.add(n);stack.push(n)}}const detached=pieces.filter(p=>p.alive&&!reached.has(p)&&p.building);if(!detached.length)return;for(const p of detached){p.building=false;for(const n of [...p.neighbors])disconnect(p,n);p.body.wakeUp();p.body.applyImpulse(new CANNON.Vec3((Math.random()-.5)*1.5,.7,(Math.random()-.5)*1.5),p.body.position);looseCount++}noise(.65,.18,160);tone(58,.6,'sawtooth',.045,-25);showToast(detached.length+' pieces lost structural support')}
 buildBuilding();
-
-// Player collision capsule approximation: a sphere body, camera handled separately.
-const player=new CANNON.Body({mass:78,material:matGround,position:new CANNON.Vec3(0,1.05,17),fixedRotation:true,linearDamping:.82});
-player.addShape(new CANNON.Sphere(.48));player.updateMassProperties();world.addBody(player);
-let yaw=0,pitch=0,locked=false,grounded=false,selected='cannon',lastShot=0;
-const keys={};const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
-const projectiles=[];
-function toast(msg){const el=document.querySelector('#toast');el.textContent=msg;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1500);}
-function chooseWeapon(name){selected=name;document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===name));toast(name.toUpperCase()+' selected');}
-document.querySelectorAll('.weapon').forEach(b=>b.addEventListener('click',()=>chooseWeapon(b.dataset.weapon)));
-document.querySelector('#reset').addEventListener('click',buildBuilding);
-document.querySelector('#start').addEventListener('click',()=>renderer.domElement.requestPointerLock());
-renderer.domElement.addEventListener('click',()=>{if(!locked)renderer.domElement.requestPointerLock();else fire();});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;document.querySelector('#prompt').style.display=locked?'none':'grid';});
-document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.45,Math.min(1.45,pitch));});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Digit1')chooseWeapon('cannon');if(e.code==='Digit2')chooseWeapon('rocket');if(e.code==='Digit3')chooseWeapon('wrecking');if(e.code==='KeyR')buildBuilding();});
-document.addEventListener('keyup',e=>keys[e.code]=false);
-
-const projectileGeo=new THREE.SphereGeometry(1,16,12);
-const projectileMat=new THREE.MeshStandardMaterial({color:0x252d36,metalness:.72,roughness:.28,emissive:0x101820});
-function direction(){return new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).normalize();}
-function fire(){
- const now=performance.now();if(now-lastShot<(selected==='cannon'?180:650))return;lastShot=now;
- const dir=direction(),origin=camera.position.clone().addScaledVector(dir,1.15);
- if(selected==='wrecking'){
-  const body=new CANNON.Body({mass:190,material:matBall,shape:new CANNON.Sphere(.85),position:new CANNON.Vec3(origin.x,origin.y,origin.z),linearDamping:.015,angularDamping:.08});
-  world.addBody(body);body.velocity.set(dir.x*31,dir.y*31,dir.z*31);const mesh=new THREE.Mesh(new THREE.SphereGeometry(.85,24,18),new THREE.MeshStandardMaterial({color:0x303b47,metalness:.8,roughness:.25}));mesh.castShadow=true;scene.add(mesh);projectiles.push({body,mesh,kind:'ball',life:12});return;
- }
- const radius=selected==='rocket'?.28:.22;
- const body=new CANNON.Body({mass:selected==='rocket'?5:9,material:matBall,shape:new CANNON.Sphere(radius),position:new CANNON.Vec3(origin.x,origin.y,origin.z),linearDamping:.01});
- world.addBody(body);body.velocity.set(dir.x*(selected==='rocket'?38:48),dir.y*(selected==='rocket'?38:48),dir.z*(selected==='rocket'?38:48));
- const mesh=new THREE.Mesh(projectileGeo,projectileMat);mesh.scale.setScalar(radius);mesh.castShadow=true;scene.add(mesh);projectiles.push({body,mesh,kind:selected,life:selected==='rocket'?3.5:4});
-}
-function explode(pos,power=950,radius=7){
- const flash=new THREE.PointLight(0xffa45c,12,18);flash.position.set(pos.x,pos.y,pos.z);scene.add(flash);setTimeout(()=>scene.remove(flash),110);
- for(const item of [...debris]){
-  if(!item.alive)continue;const p=item.body.position;const dx=p.x-pos.x,dy=p.y-pos.y,dz=p.z-pos.z;const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
-  if(dist<radius){const falloff=1-dist/radius;const impulse=new CANNON.Vec3(dx/(dist||1)*power*falloff,Math.max(.2,dy/(dist||1)+.55)*power*falloff,dz/(dist||1)*power*falloff);item.body.wakeUp();item.body.applyImpulse(impulse,item.body.position);}
- }
- // Ground dust ring represented by a short-lived expanding translucent sphere.
- const puff=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),new THREE.MeshBasicMaterial({color:0xffb16c,transparent:true,opacity:.28,depthWrite:false}));puff.position.set(pos.x,pos.y,pos.z);scene.add(puff);let age=0;
- const effect={update:dt=>{age+=dt;puff.scale.setScalar(1+age*13);puff.material.opacity=Math.max(0,.28-age*.45);if(age>0.6){scene.remove(puff);effects.splice(effects.indexOf(effect),1);}}};effects.push(effect);
-}
-const effects=[];
-function impactProjectile(p){
- const pos=p.body.position.clone();if(p.kind==='rocket')explode(pos,1450,10);else if(p.kind==='cannon')explode(pos,430,3.4);
- world.removeBody(p.body);scene.remove(p.mesh);projectiles.splice(projectiles.indexOf(p),1);
-}
-const ray=new CANNON.Ray(new CANNON.Vec3(),new CANNON.Vec3());
-function updateProjectiles(dt){
- for(const p of [...projectiles]){
-  p.life-=dt;
-  if(p.kind==='rocket'){p.body.applyForce(new CANNON.Vec3(0,2.2,0),p.body.position);}
-  if(p.life<=0){impactProjectile(p);continue;}
-  if(p.kind!=='ball'&&p.body.velocity.length()<2){impactProjectile(p);}
- }
- // Remove old debris if the simulation has become too crowded.
- while(debris.length>maxDebris){const candidate=debris.find(x=>!x.building)||debris[0];removeItem(candidate);}
-}
-let fpsFrames=0,fpsTime=0,fpsValue=0;
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);
- forward.set(Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,Math.sin(yaw));move.set(0,0,0);
- if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
- if(move.lengthSq()>0){move.normalize().multiplyScalar(keys.ShiftLeft||keys.ShiftRight?13:8);player.velocity.x=move.x;player.velocity.z=move.z;}else{player.velocity.x*=.82;player.velocity.z*=.82;}
- if(keys.Space&&grounded){player.velocity.y=6.2;grounded=false;}
- world.step(1/60,dt,3);
- grounded=player.position.y<=1.03;
- camera.position.set(player.position.x,player.position.y+.82,player.position.z);
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
- for(const item of debris){if(!item.alive)continue;item.mesh.position.copy(item.body.position);item.mesh.quaternion.copy(item.body.quaternion);}
- for(const p of projectiles){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion);}
- updateProjectiles(dt);for(const e of [...effects])e.update(dt);
- fpsFrames++;fpsTime+=dt;if(fpsTime>=.5){fpsValue=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;document.querySelector('#fps').textContent=fpsValue;}
- document.querySelector('#debris').textContent=debris.length;
- const intact=building.filter(b=>b.alive).length;document.querySelector('#integrity').textContent=Math.round(intact/Math.max(1,building.length)*100)+'%';
- renderer.render(scene,camera);
-}
-const clock=new THREE.Clock();animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));});
-</script>
-</body>
-</html>
+const player=new CANNON.Body({mass:78,material:groundMat,position:new CANNON.Vec3(0,1.08,19),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(.48));player.updateMassProperties();world.addBody(player);
+let yaw=0,pitch=0,locked=false,grounded=false,selected='cannon',lastShot=0;const keys=Object.create(null),forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();let lastToast=0;
+function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
+function chooseWeapon(n){selected=n;document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.weapon===n));showToast(n.toUpperCase()+' selected')}
+document.querySelectorAll('.weapon').forEach(b=>b.addEventListener('click',()=>chooseWeapon(b.dataset.weapon)));$('#reset').onclick=buildBuilding;$('#start').onclick=()=>{audio();renderer.domElement.requestPointerLock()};
+renderer.domElement.addEventListener('click',()=>{if(!locked){renderer.domElement.requestPointerLock();return}fire()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;$('#prompt').style.display=locked?'none':'grid'});
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.4,Math.min(1.4,pitch))});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Digit1')chooseWeapon('cannon');if(e.code==='Digit2')chooseWeapon('rocket');if(e.code==='Digit3')chooseWeapon('wrecking');if(e.code==='KeyR')buildBuilding()});
+document.addEventListener('keyup',e=>{keys[e.code]=false});window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+const ballGeo=new THREE.SphereGeometry(1,16,12);
+function aim(){return new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).normalize()}
+function spawnProjectile(kind){const dir=aim(),origin=camera.position.clone().addScaledVector(dir,1.1);let radius=kind==='wrecking'?.9:kind==='rocket'?.24:.16,mass=kind==='wrecking'?240:kind==='rocket'?4:3,speed=kind==='wrecking'?25:kind==='rocket'?27:76;const body=new CANNON.Body({mass,material:metalMat,shape:new CANNON.Sphere(radius),position:new CANNON.Vec3(origin.x,origin.y,origin.z),linearDamping:kind==='wrecking'?.01:.002,angularDamping:.04});world.addBody(body);body.velocity.set(dir.x*speed,dir.y*speed,dir.z*speed);const mesh=new THREE.Mesh(ballGeo,new THREE.MeshStandardMaterial({color:kind==='rocket'?0xd45a31:kind==='wrecking'?0x303b47:0xd9e0e7,metalness:.75,roughness:.24,emissive:kind==='rocket'?0x551200:0x101820}));mesh.scale.setScalar(radius);mesh.castShadow=true;scene.add(mesh);const p={body,mesh,kind,life:kind==='wrecking'?9:kind==='rocket'?5:3.2,hit:false,damage:kind==='wrecking'?260:kind==='rocket'?125:105};body.addEventListener('collide',e=>{if(!p.hit){p.hit=true;p.hitBody=e.body}});projectiles.push(p);if(kind==='rocket'){noise(.14,.04,700);tone(180,.24,'sawtooth',.025,500)}else if(kind==='cannon'){noise(.13,.17,850);tone(115,.18,'square',.055,-75)}else{noise(.32,.11,180);tone(75,.3,'sawtooth',.05,-35)}}
+function fire(){let now=performance.now();if(now-lastShot< (selected==='cannon'?260:selected==='rocket'?850:1250))return;lastShot=now;spawnProjectile(selected)}
+function dustBurst(pos,scale=1){const g=new THREE.SphereGeometry(.6,12,8),m=new THREE.MeshBasicMaterial({color:0xc3b9a8,transparent:true,opacity:.28,depthWrite:false}),o=new THREE.Mesh(g,m);o.position.copy(pos);scene.add(o);let age=0;effects.push({update:dt=>{age+=dt;o.scale.setScalar(1+age*8*scale);m.opacity=Math.max(0,.28-age*.5);if(age>.56){scene.remove(o);return false}return true}})}
+function blast(pos,power=1400,radius=9){const flash=new THREE.PointLight(0xff9b55,18,24);flash.position.copy(pos);scene.add(flash);setTimeout(()=>scene.remove(flash),100);noise(.55,.23,220);tone(48,.5,'sawtooth',.08,-25);dustBurst(new THREE.Vector3(pos.x,pos.y,pos.z),1.4);for(const p of [...pieces])if(p.alive){const d=new CANNON.Vec3(p.body.position.x-pos.x,p.body.position.y-pos.y,p.body.position.z-pos.z),len=d.length();if(len<radius){const force=power*(1-len/radius);d.normalize();p.hp-=force*(p.role==='column'?.1:.075);p.body.wakeUp();p.body.applyImpulse(d.scale(force*.8),p.body.position);if(p.hp<=0)breakPiece(p)}}for(const p of [...projectiles])if(p.kind!=='wrecking'&&p.body.position.distanceTo(pos)<radius)removeProjectile(p);updateStability()}
+function breakPiece(p){if(!p.alive)return;const pos=p.body.position.clone();removePiece(p);dustBurst(new THREE.Vector3(pos.x,pos.y,pos.z));noise(.18,.06,420);tone(95,.12,'triangle',.035,-30);updateStability()}
+function removeProjectile(p){world.removeBody(p.body);scene.remove(p.mesh);const i=projectiles.indexOf(p);if(i>=0)projectiles.splice(i,1)}
+function hitProjectile(p){const pos=p.body.position.clone();if(p.kind==='rocket')blast(pos,1800,12);else if(p.kind==='cannon'){noise(.2,.12,340);tone(85,.16,'square',.045,-40);for(const q of [...pieces])if(q.alive&&q.body.position.distanceTo(pos)<2.7){q.hp-=p.damage*(q.role==='column'?.7:1);q.body.applyImpulse(new CANNON.Vec3(p.body.velocity.x*.07,p.body.velocity.y*.07,p.body.velocity.z*.07),q.body.position);if(q.hp<=0)breakPiece(q)}dustBurst(new THREE.Vector3(pos.x,pos.y,pos.z),.55);updateStability()}else{for(const q of [...pieces])if(q.alive&&q.body.position.distanceTo(pos)<2.3){q.hp-=p.damage*(q.role==='column'?.8:1);q.body.wakeUp();q.body.applyImpulse(new CANNON.Vec3(p.body.velocity.x*.65,p.body.velocity.y*.65,p.body.velocity.z*.65),q.body.position);if(q.hp<=0)breakPiece(q)}noise(.35,.17,150);tone(55,.35,'sawtooth',.07,-25);dustBurst(new THREE.Vector3(pos.x,pos.y,pos.z),1);updateStability()}removeProjectile(p)}
+function updateProjectiles(dt){for(const p of [...projectiles]){p.life-=dt;if(p.hit||p.life<=0){if(p.kind==='rocket'&&p.life<=0&&!p.hit)hitProjectile(p);else if(p.hit)hitProjectile(p);else removeProjectile(p);continue}if(p.kind==='rocket')p.body.applyForce(new CANNON.Vec3(0,2.5,0),p.body.position)}while(pieces.length>320){const q=pieces.find(x=>!x.building)||pieces[0];removePiece(q)}}
+let groundedContacts=0;player.addEventListener('collide',e=>{if(e.contact.ni.y>.45||e.contact.ni.y<-.45)groundedContacts=5});
+let fpsFrames=0,fpsTime=0,clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);forward.set(Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,Math.sin(yaw));move.set(0,0,0);if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()){move.normalize().multiplyScalar(keys.ShiftLeft||keys.ShiftRight?13:8);player.velocity.x=move.x;player.velocity.z=move.z}else{player.velocity.x*=.86;player.velocity.z*=.86}grounded=groundedContacts>0;if(keys.Space&&grounded){player.velocity.y=6.4;grounded=false;groundedContacts=0}groundedContacts=Math.max(0,groundedContacts-1);world.step(1/60,dt,3);camera.position.set(player.position.x,player.position.y+.78,player.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;for(const p of pieces){if(p.alive){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}}for(const p of projectiles){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}updateProjectiles(dt);for(const e of [...effects])if(!e.update(dt))effects.splice(effects.indexOf(e),1);fpsFrames++;fpsTime+=dt;if(fpsTime>=.5){$('#fps').textContent=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0}$('#debris').textContent=looseCount;const intact=pieces.filter(p=>p.alive&&p.building).length;$('#integrity').textContent=Math.round(intact/Math.max(1,pieces.length)*100)+'%';renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))});
+</script></body></html>
