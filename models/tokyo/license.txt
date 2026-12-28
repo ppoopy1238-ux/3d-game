@@ -1,0 +1,8 @@
+Model Information:
+* title:	Tokyo Scene [Gameready]
+* source:	https://sketchfab.com/3d-models/tokyo-scene-gameready-69f46107fc754935b12042625d80f43e
+* author:	abhayexe (https://sketchfab.com/abhayexe)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
