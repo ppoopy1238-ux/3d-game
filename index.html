@@ -45,14 +45,7 @@ function part(x,y,z,sx,sy,sz,m,hp,o={}){const body=new CANNON.Body({mass:0,mater
  const mesh=new THREE.Mesh(boxGeo(sx,sy,sz),MATS[m]);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
  const p={body,mesh,m,hp,size:[sx,sy,sz],mass:Math.max(2,sx*sy*sz*8),alive:true,fixed:true,n:new Set(),anchored:false,gen:0,...o};pieces.push(p);return p}
 const link=(a,b)=>{a.n.add(b);b.n.add(a)};
-function release(p){if(!p.fixed)return;p.fixed=false;for(const q of p.n)q.n.delete(p);p.n.clear();const b=p.body;if(p.d){b.shapes.length=0;b.shapeOffsets.length=0;b.shapeOrientations.length=0;b.addShape(new CANNON.Box(new CANNON.Vec3(Math.max(.12,p.size[0])*.5,Math.max(.12,p.size[1])*.5,Math.max(.12,p.size[2])*.5)));b.updateBoundingRadius();b.aabbNeedsUpdate=true}b.type=CANNON.Body.DYNAMIC;p.mass*={glass:.4,leaf:.15,wood:.5,metal:1.5,concrete:1.3}[p.m]||1;b.mass=p.mass;b.angularDamping=.08;b.linearDamping=.02;b.sleepSpeedLimit=.25;b.sleepTimeLimit=.8;b.angularVelocity.set(rnd(-.8,.8),rnd(-.3,.3),rnd(-.8,.8));let last=0;b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal()),t=performance.now();if(v>2.5&&t-last>180){last=t;const c=e.contact,otherBody=c.bi===b?c.bj:c.bi,rel=c.bi===b?c.rj:c.ri,hit=otherBody.position.vadd(rel,new CANNON.Vec3());impacts.push({p,v,other:e.body,hit})}});b.updateMassProperties();b.allowSleep=true;b.wakeUp();debris.push(p);dirty=true}
 function remove(p){if(!p.alive)return;p.alive=false;for(const q of p.n)q.n.delete(p);p.n.clear();world.removeBody(p.body);scene.remove(p.mesh);if(p.own)p.mesh.geometry.dispose();pieces.splice(pieces.indexOf(p),1);dirty=true}
-function shatter(p){const {x,y,z}=p.body.position,s=p.size,g=p.gen;remove(p);dust(new V(x,y,z),.6);if(g)return;if(p.d){fracture(p);return}
- // Break ordinary box props into a 3x3x3 cluster instead of eight oversized blocks.
- for(let ix=0;ix<3;ix++)for(let iy=0;iy<3;iy++)for(let iz=0;iz<3;iz++){const c=[x+(ix-1)*s[0]/3,y+(iy-1)*s[1]/3,z+(iz-1)*s[2]/3],dims=s.map(v=>Math.max(.08,v*.30));const q=part(...c,...dims,p.m,18,{gen:1});release(q);q.body.velocity.set(rnd(-2.4,2.4),rnd(0,3),rnd(-2.4,2.4))}}
-function damage(p,amt,imp,hitPos=null,hitNormal=null){if(p.d&&p.fixed&&hitPos&&p.body.position.distanceTo(new CANNON.Vec3(camera.position.x,camera.position.y,camera.position.z))<32){const power=Math.sqrt(Math.max(0,amt));dentModel(p,hitPos,Math.min(.9,.18+power*.055),Math.min(.38,.018+power*.028),hitNormal);if(amt>=60)carveModel(p,hitPos,Math.min(.4,.1+power*.012))}p.hp-=amt;if(p.hp<=0){shatter(p);return}if(!p.fixed||amt>p.hp*.6||p.prop){release(p);p.body.wakeUp();if(imp)p.body.applyImpulse(new CANNON.Vec3(imp.x,imp.y,imp.z))}}
-function stability(){dirty=false;const seen=new Set(pieces.filter(p=>p.fixed&&p.anchored)),stack=[...seen];while(stack.length)for(const q of stack.pop().n)if(!seen.has(q)){seen.add(q);stack.push(q)}
- const loose=pieces.filter(p=>p.fixed&&!seen.has(p));loose.forEach(release);if(loose.length>3){noise(.65,.18,160);showToast(loose.length+' pieces are collapsing')}while(debris.length>debrisLimit)remove(debris.shift())}
 function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
  for(let l=0;l<floors;l++){const y=l*H;
   for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++){const c=part(ox+i*W,y+H/2,oz+k*W,.5,H,.5,'concrete',170);if(l)link(c,cols[[i,k]]);else c.anchored=true;cols[[i,k]]=c}
@@ -61,7 +54,7 @@ function building(ox,oz,nx,nz,floors,m){const W=4,H=3,cols={};
   for(let k=0;k<nz;k++)for(const i of [0,nx])wall(ox+i*W,oz+k*W+W/2,.3,W-.5,[i,k],[i,k+1]);
   for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const s=part(ox+i*W+W/2,y+H+.01,oz+k*W+W/2,W-.5,.22,W-.5,l===floors-1?'roof':'concrete',90);for(const d of [[i,k],[i+1,k],[i,k+1],[i+1,k+1]])link(s,cols[d])}}}
 function prop(list){let prev;for(const a of list){const p=part(...a,{prop:true});if(prev)link(prev,p);else p.anchored=true;prev=p}}
-function buildCity(){while(pieces.length)remove(pieces[0]);debris.length=0;groundDecor.visible=false;if(!model){total=0;dirty=false;return}buildModel()}
+function buildCity(){while(pieces.length)remove(pieces[0]);clearVoxels();debris.length=0;groundDecor.visible=false;if(!model){total=0;dirty=false;return}buildModel()}
 const PLAYER_RADIUS=.0575,PLAYER_EYE=.205;const player=new CANNON.Body({mass:2.625,material:groundMat,position:new CANNON.Vec3(0,PLAYER_RADIUS,0),fixedRotation:true,linearDamping:.86});player.addShape(new CANNON.Sphere(PLAYER_RADIUS));player.updateMassProperties();player.allowSleep=false;world.addBody(player);
 let yaw=0,pitch=0,locked=false,selected='rifle',lastShot=0,firing=false,kick=0,groundedContacts=0;const keys={};
 function showToast(s){$('#toast').textContent=s;$('#toast').style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>$('#toast').style.opacity=0,1400)}
@@ -159,19 +152,21 @@ function processImpacts(){for(const {p,v,other,hit} of impacts.splice(0)){if(!p.
  const low=pos.clone();low.y=Math.max(.15,low.y-Math.min(...p.size)/2);dust(low,Math.min(1.6,v*heavy*.14));spray(low,p.m,Math.min(18,v*1.5|0),v*.3);
  if(ground&&v*heavy>3.5)decal(pos.x,pos.z,Math.min(6,v*heavy*.6));shake=Math.min(.45,shake+v*heavy*near*.025);
  if(now-lastSound>70){lastSound=now;const g=Math.min(.3,v*heavy*near*.04);noise(.2+heavy*.4,g,p.m==='glass'?5000:120+v*25);tone(p.m==='glass'?rnd(1800,3200):p.m==='metal'?rnd(300,600):rnd(40,80),.2+heavy*.2,p.m==='metal'?'square':'sine',g*.5,-20)}
- const q=!ground&&pieces.find(x=>x.body===other);if(q&&q.fixed&&v>5)damage(q,Math.min(24,v*Math.min(p.mass,100)*.02),null,hit?new V(hit.x,hit.y,hit.z):pos);
- if(p.alive&&v>(p.m==='glass'?3:9))shatter(p)}}
+ if(v*heavy>2.2&&hit){const at=new V(hit.x,hit.y,hit.z),r=Math.min(.55,v*heavy*.07);if(!ground&&v>4)carveWorld(at,r);if(p.alive&&v>6)carveChunk(p,at,r)}}}
 function updateFx(dt){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.age+=dt;const t=e.age/e.life;if(t>=1){scene.remove(e.o);e.m.dispose();effects.splice(i,1);continue}e.v.multiplyScalar(1-dt*1.8);e.o.position.addScaledVector(e.v,dt);e.o.scale.setScalar((.5+Math.sqrt(t)*4)*e.s);e.m.opacity=.55*(1-t)*Math.min(1,e.age*12)}
  bits.forEach((c,i)=>{if(!c||c.life<-1)return;c.life-=dt;c.v.y-=9.82*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.06){c.p.y=.06;c.v.y*=-.3;c.v.x*=.7;c.v.z*=.7}else c.r+=dt*8;dummy.position.copy(c.p);dummy.rotation.set(c.r,c.r*.7,0);dummy.scale.setScalar(c.life>0?c.s:0);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix)});chips.instanceMatrix.needsUpdate=true;shake*=Math.pow(.01,dt)}
-function hurt(pos,radius,dmg,push){for(const q of [...pieces])if(q.alive){const d=new V().copy(q.body.position).sub(pos),l=Math.max(0,d.length()-Math.max(...q.size)/2);if(l<radius){const f=1-l/radius*.7;damage(q,dmg*f,d.normalize().multiplyScalar(push*f*Math.min(q.mass,30)),pos)}}}
+function hurt(pos,radius,dmg,push){const at=new V().copy(pos);blast(at,Math.max(.25,radius*.42));
+ for(const q of debris)if(q.alive){const d=new V().copy(q.body.position).sub(at),l=Math.max(0,d.length()-Math.max(...q.size)/2);if(l<radius){const i=d.normalize().multiplyScalar(push*(1-l/radius*.7)*Math.min(q.mass,30));q.body.wakeUp();q.body.applyImpulse(new CANNON.Vec3(i.x,i.y,i.z))}}}
 function explode(pos,r,dmg){hurt(pos,r,dmg,9);fireball(pos,r);dust(pos,r/2);const l=new THREE.PointLight(0xff8a30,200,30);l.position.copy(pos);scene.add(l);setTimeout(()=>scene.remove(l),100);noise(.55,.23,220);tone(48,.5,'sawtooth',.08,-25)}
 function drop(p){scene.remove(p.mesh);if(p.body)world.removeBody(p.body);projectiles.splice(projectiles.indexOf(p),1)}
 function updateProjectiles(dt){for(const p of [...projectiles]){p.life-=dt;
  if(p.body){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion);if(p.hit){p.hit=false;hurt(p.mesh.position,p.g.r,p.g.dmg,8);const v=p.vel;p.body.velocity.set(v.x*.7,v.y*.7,v.z*.7);v.multiplyScalar(.7);dust(p.mesh.position)}if(p.life<=0)drop(p);continue}
  const next=p.pos.clone().addScaledVector(p.vel,dt),res=new CANNON.RaycastResult();world.raycastClosest(new CANNON.Vec3(p.pos.x,p.pos.y,p.pos.z),new CANNON.Vec3(next.x,next.y,next.z),{skipBackfaces:true},res);
+ // a hit on an untouched section converts it to voxels, then the ray is cast again against the real shape
+ for(let n=0;n<4&&res.hasHit;n++){const q=pieces.find(x=>x.body===res.body);if(!q?.d)break;voxelize(q);rebuildChunks();res.reset();world.raycastClosest(new CANNON.Vec3(p.pos.x,p.pos.y,p.pos.z),new CANNON.Vec3(next.x,next.y,next.z),{skipBackfaces:true},res)}
  if(res.hasHit&&res.body!==player){const at=new V().copy(res.hitPointWorld),q=pieces.find(x=>x.body===res.body);drop(p);
   if(p.kind==='strike'){showToast('Airstrike inbound');for(let i=0;i<7;i++)setTimeout(()=>{const t=at.clone().add(new V(rnd(-5,5),0,rnd(-5,5)));explode(t.setY(Math.max(1,at.y-i)),3.8,55)},700+i*180)}
-  else if(p.g.r)explode(at,p.g.r,p.g.dmg);else{if(q)damage(q,p.g.dmg,p.vel.clone().multiplyScalar(.03),at,res.hitNormalWorld);dust(at,.1)}continue}
+  else if(p.g.r)explode(at,p.g.r,p.g.dmg);else{const r=.1+p.g.dmg*.012,inside=at.clone().addScaledVector(p.vel.clone().normalize(),VS/2);if(q?.vox){q.body.wakeUp();const i=p.vel.clone().multiplyScalar(.03);q.body.applyImpulse(new CANNON.Vec3(i.x,i.y,i.z));carveChunk(q,inside,r)}else carveWorld(inside,r);dust(at,.1)}continue}
  p.pos.copy(next);p.mesh.position.copy(next);if(p.life<=0)drop(p)}}
 $('#reset').onclick=buildCity;$('#start').onclick=()=>{if(!model){say('The city is not ready yet. Please wait for loading to finish.');return}audio();renderer.domElement.requestPointerLock()};
 renderer.domElement.addEventListener('mousedown',e=>{if(e.button)return;if(!locked){renderer.domElement.requestPointerLock();return}firing=true;fire()});addEventListener('mouseup',()=>firing=false);
@@ -318,145 +313,98 @@ function prepare(root){let C=6,r=chunk(root,C);while((r.cells.size>700||r.draws>
  const list=[...r.cells].map(([key,cell])=>{const i=key.split(',').map(Number);return makeData([...cell],new THREE.Box3(new V(...i).multiplyScalar(C),new V(...i).addScalar(1).multiplyScalar(C)))});
  return{list,ground:r.ground.size?makeData([...r.ground]):null}}
 function modelPiece(d,pos,o){const size=d.s.toArray().map(v=>Math.max(.25,Math.round(v*3.8)/4)),p=part(pos.x,pos.y,pos.z,...size,'concrete',o.gen?60:140,{d,cap:1.4,...o});p.mesh.geometry=d.g;p.mesh.material=d.mats;p.mass=Math.min(p.mass,120);return p}
-// Localized surface voxel carving for nearby imported structures.
-// Triangles near an impact are subdivided to small cells, then removed inside the impact sphere.
-function rebuildModelCollision(p){
- const g=p.mesh.geometry,P=g.attributes.position,verts=[],indices=[];
- for(let i=0;i<P.count;i++){verts.push(P.getX(i),P.getY(i),P.getZ(i));indices.push(i)}
- if(indices.length<3)return;
- p.body.shapes.length=0;p.body.shapeOffsets.length=0;p.body.shapeOrientations.length=0;
- p.body.addShape(new CANNON.Trimesh(verts,indices));
- p.body.updateBoundingRadius();p.body.updateAABB();p.body.aabbNeedsUpdate=true;p.voxelCollision=true;
+// Teardown-style voxel destruction. A section turns into voxels the first time anything reaches it.
+const VS=.12,CH=24,ANCHOR=Math.ceil(.55/VS),MAXFLOOD=250000;
+const STRENGTH=[1,1.5,1.2,.5]; // blast radius multiplier: masonry, glass, wood, metal
+const vkey=(x,y,z)=>((x+1024)*2048+(y+1024))*2048+z+1024;
+const unkey=k=>[Math.floor(k/4194304)-1024,Math.floor(k/2048)%2048-1024,k%2048-1024];
+const NEAR=[];for(let x=-1;x<2;x++)for(let y=1;y>-2;y--)for(let z=-1;z<2;z++)if(x||y||z)NEAR.push([y,x*4194304+y*2048+z]);
+NEAR.sort((a,b)=>b[0]-a[0]); // downward last, so the depth-first search reaches the ground quickly
+const solid=new Map(),chunks=new Map(),pending=new Map(),stale=new Set(),pixels=new Map();
+let made=0,lost=0,converted=0;
+const voxMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
+const chunkKey=(x,y,z)=>Math.floor(x/CH)+','+Math.floor(y/CH)+','+Math.floor(z/CH);
+function touch(x,y,z){for(const [a,b,c] of [[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])stale.add(chunkKey(x+a,y+b,z+c))}
+function index(p){const b=p.d.b,s=CH*VS;p.box=b.clone().expandByScalar(VS);for(let x=Math.floor(p.box.min.x/s);x<=Math.floor(p.box.max.x/s);x++)for(let y=Math.floor(p.box.min.y/s);y<=Math.floor(p.box.max.y/s);y++)for(let z=Math.floor(p.box.min.z/s);z<=Math.floor(p.box.max.z/s);z++)bucket(pending,x+','+y+','+z).push(p)}
+function sampler(m){if(!m.map?.image)return null;let s=pixels.get(m.map);if(s===undefined){try{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m.map.image,0,0,128,128);s=g.getImageData(0,0,128,128).data}catch(e){s=null}pixels.set(m.map,s)}return s}
+function kind(m){const n=(m.name||'').toLowerCase();return /glass|window/.test(n)||m.transparent?1:/wood|leaf|shrub|plant/.test(n)?2:/metal|steel|iron/.test(n)||m.metalness>.8&&!m.metalnessMap?3:0}
+function voxelize(p){
+ if(!p.alive)return;const g=p.mesh.geometry,a=g.attributes.position.data.array,o=p.mesh.position;converted++;
+ for(const gr of g.groups){const m=p.mesh.material[gr.materialIndex],px=sampler(m),type=kind(m),col=(m.color||new THREE.Color(1,1,1)).clone().convertLinearToSRGB();
+  for(let t=gr.start;t<gr.start+gr.count;t+=3){const i=t*S,j=i+S,k=j+S;
+   const len=(q,r)=>Math.hypot(a[q]-a[r],a[q+1]-a[r+1],a[q+2]-a[r+2]),n=Math.max(1,Math.ceil(Math.max(len(i,j),len(j,k),len(k,i))/(VS*.6)));
+   for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const B=u/n,C=v/n,A=1-B-C,at=f=>a[i+f]*A+a[j+f]*B+a[k+f]*C;
+    const x=Math.floor((at(0)+o.x)/VS),y=Math.floor((at(1)+o.y)/VS),z=Math.floor((at(2)+o.z)/VS),key=vkey(x,y,z);if(solid.has(key))continue;
+    let r=1,gn=1,b=1;if(px){const tx=((at(6)%1+1)%1*128)|0,ty=((at(7)%1+1)%1*128)|0,q=(ty*128+tx)*4;r=px[q]/255;gn=px[q+1]/255;b=px[q+2]/255}
+    const c=v=>Math.min(255,v*255|0);solid.set(key,type*16777216+c(r*col.r)*65536+c(gn*col.g)*256+c(b*col.b));made++;touch(x,y,z)}}}
+ remove(p);
 }
-// Physically deform a localized patch of imported city geometry into a smooth impact dent.
-function dentModel(p,worldPoint,radius,depth,normalHint=null){
- if(!p?.alive||!p.d||!p.fixed||radius<.08||depth<.006)return false;
- p.mesh.updateMatrixWorld(true);
- const old=p.mesh.geometry,attrs=old.attributes,P=attrs.position;
- const groups=old.groups.length?old.groups:[{start:0,count:P.count,materialIndex:0}],materials=p.mesh.material;
- const source=p.mesh.worldToLocal(worldPoint.clone());
- const va=new V(),vb=new V(),vc=new V(),closest=new V(),tri=new THREE.Triangle();
- let nearest=Infinity,projected=null;
- for(const gr of groups)for(let i=gr.start;i<gr.start+gr.count;i+=3){
-  va.set(P.getX(i),P.getY(i),P.getZ(i));vb.set(P.getX(i+1),P.getY(i+1),P.getZ(i+1));vc.set(P.getX(i+2),P.getY(i+2),P.getZ(i+2));
-  tri.set(va,vb,vc);tri.closestPointToPoint(source,closest);
-  const d=closest.distanceToSquared(source);if(d<nearest){nearest=d;projected=closest.clone()}
- }
- if(!projected||nearest>Math.pow(Math.max(.28,radius*1.45),2))return false;
- const center=projected,impactDir=source.clone().sub(center).normalize();
- let hint=null;
- if(normalHint){
-  const end=worldPoint.clone().add(new V(normalHint.x,normalHint.y,normalHint.z));
-  hint=p.mesh.worldToLocal(end).sub(source).normalize();
- }
- if(hint&&hint.lengthSq()>.5&&impactDir.lengthSq()<.04)impactDir.copy(hint);
- const mix=(a,b)=>a.map((v,i)=>(v+b[i])*.5),xyz=a=>new V(a[0],a[1],a[2]);
- const read=n=>Array.from({length:S},(_,k)=>{const name=k<3?'position':k<6?'normal':k<8?'uv':k<10?'uv1':'color',offset=k<3?k:k<6?k-3:k<8?k-6:k<10?k-8:k-10,a=attrs[name];return a?a.getComponent(n,offset):0});
- const cell=Math.max(.12,Math.min(.22,radius*.28)),lists=[];
- let changed=false,work=0;
- function visit(a,b,c,out,level){
-  if(++work>10000){out.push(...a,...b,...c);return}
-  const A=xyz(a),B=xyz(b),C=xyz(c),max=Math.max(A.distanceTo(B),B.distanceTo(C),C.distanceTo(A));
-  const faceTri=new THREE.Triangle(A,B,C),nearestOnTri=new V(),distance=faceTri.closestPointToPoint(center,nearestOnTri).distanceTo(center);
-  if(distance>radius+max*.65){out.push(...a,...b,...c);return}
-  if(max>cell&&level<6){
-   const edges=[A.distanceToSquared(B),B.distanceToSquared(C),C.distanceToSquared(A)],edge=edges.indexOf(Math.max(...edges));
-   if(edge===0){const m=mix(a,b);visit(a,m,c,out,level+1);visit(m,b,c,out,level+1)}
-   else if(edge===1){const m=mix(b,c);visit(b,m,a,out,level+1);visit(m,c,a,out,level+1)}
-   else{const m=mix(c,a);visit(c,m,b,out,level+1);visit(m,a,b,out,level+1)}
-   return;
-  }
-  const avg=new V(a[3]+b[3]+c[3],a[4]+b[4]+c[4],a[5]+b[5]+c[5]);
-  const toward=hint&&hint.lengthSq()>.5?hint:impactDir;
-  if(avg.lengthSq()<.0001)avg.subVectors(B,A).cross(new V().subVectors(C,A));
-  if(avg.lengthSq()<.0001){out.push(...a,...b,...c);return}
-  avg.normalize();
-  if(toward.lengthSq()>.04&&avg.dot(toward)<-.08){out.push(...a,...b,...c);return}
-  if(toward.lengthSq()>.04&&avg.dot(toward)<0)avg.negate();
-  const verts=[a,b,c],moved=[];
-  for(const v of verts){
-   const q=xyz(v),d=q.distanceTo(center);
-   if(d>=radius){moved.push(v);continue}
-   const t=Math.max(0,1-d/radius),fall=t*t*(3-2*t);
-   const rim=Math.exp(-Math.pow((d/radius-.78)/.13,2))*.09;
-   const amount=depth*(fall-rim),n=new V(v[3],v[4],v[5]);
-   if(n.lengthSq()<.0001)n.copy(avg);else n.normalize();
-   if(n.dot(avg)<0)n.negate();
-   n.lerp(avg,.28).normalize();
-   const nv=v.slice();nv[0]-=n.x*amount;nv[1]-=n.y*amount;nv[2]-=n.z*amount;
-   moved.push(nv);if(Math.abs(amount)>.001)changed=true;
-  }
-  if(!moved.some((v,i)=>v!==verts[i])){out.push(...a,...b,...c);return}
-  const nA=xyz(moved[0]),nB=xyz(moved[1]),nC=xyz(moved[2]),newFace=new V().subVectors(nB,nA).cross(new V().subVectors(nC,nA));
-  if(newFace.lengthSq()>.000001){
-   newFace.normalize();if(newFace.dot(avg)<0)newFace.negate();
-   for(const v of moved){const n=new V(v[3],v[4],v[5]);if(n.dot(newFace)<0)n.negate();n.lerp(newFace,.22).normalize();v[3]=n.x;v[4]=n.y;v[5]=n.z}
-  }
-  out.push(...moved[0],...moved[1],...moved[2]);
- }
- for(const gr of groups){
-  const out=[],material=Array.isArray(materials)?materials[gr.materialIndex]:materials;
-  for(let i=gr.start;i<gr.start+gr.count;i+=3)visit(read(i),read(i+1),read(i+2),out,0);
-  if(out.length)lists.push([material,out]);
- }
- if(!changed||!lists.length)return false;
- const d=makeData(lists),offset=d.c.clone().applyQuaternion(p.mesh.quaternion),oldGeometry=p.mesh.geometry;
- p.mesh.position.add(offset);p.body.position.vadd(new CANNON.Vec3(offset.x,offset.y,offset.z),p.body.position);
- p.mesh.geometry=d.g;p.currentD=d;p.size=d.s.toArray().map(v=>Math.max(.1,v));
- oldGeometry.dispose();rebuildModelCollision(p);dirty=true;return true;
-}
-function carveModel(p,worldPoint,radius){
- if(!p?.alive||!p.d||!p.fixed||radius<.12)return false;
- const old=p.mesh.geometry,attrs=old.attributes,groups=old.groups.length?old.groups:[{start:0,count:attrs.position.count,materialIndex:0}],materials=p.mesh.material;
- const center=p.mesh.worldToLocal(worldPoint.clone()),cell=.28,lists=[],removed=[];
- let changed=false,work=0;
- const mix=(a,b)=>a.map((v,i)=>(v+b[i])*.5);
- const xyz=a=>new V(a[0],a[1],a[2]);
- const dist=(a,b,c)=>new THREE.Triangle(xyz(a),xyz(b),xyz(c)).closestPointToPoint(center,new V()).distanceTo(center);
- function visit(a,b,c,out,depth){
-  if(++work>28000){out.push(...a,...b,...c);return}
-  const va=xyz(a),vb=xyz(b),vc=xyz(c),max=Math.max(va.distanceTo(vb),vb.distanceTo(vc),vc.distanceTo(va));
-  const near=dist(a,b,c)<radius+max*.8;
-  if(!near){out.push(...a,...b,...c);return}
-  if(max>cell&&depth<6){
-   const edges=[va.distanceToSquared(vb),vb.distanceToSquared(vc),vc.distanceToSquared(va)],edge=edges.indexOf(Math.max(...edges));
-   if(edge===0){const m=mix(a,b);visit(a,m,c,out,depth+1);visit(m,b,c,out,depth+1)}
-   else if(edge===1){const m=mix(b,c);visit(b,m,a,out,depth+1);visit(m,c,a,out,depth+1)}
-   else{const m=mix(c,a);visit(c,m,b,out,depth+1);visit(m,a,b,out,depth+1)}
-   return;
-  }
-  const mid=xyz(a).add(xyz(b)).add(xyz(c)).multiplyScalar(1/3);
-  if(mid.distanceTo(center)<radius){changed=true;removed.push(mid);return}
-  out.push(...a,...b,...c);
- }
- for(const gr of groups){
-  const out=[],material=Array.isArray(materials)?materials[gr.materialIndex]:materials;
-  for(let i=gr.start;i<gr.start+gr.count;i+=3){
-   const tri=[];
-   for(let j=0;j<3;j++){const n=i+j;tri.push(Array.from({length:S},(_,k)=>{const name=k<3?'position':k<6?'normal':k<8?'uv':k<10?'uv1':'color',offset=k<3?k:k<6?k-3:k<8?k-6:k<10?k-8:k-10;const a=attrs[name];return a?(k<3||k<6?a.getComponent(n,offset):a.getComponent(n,offset)):0}))}
-   visit(tri[0],tri[1],tri[2],out,0);
-  }
-  if(out.length)lists.push([material,out]);
- }
- if(!changed||!lists.length)return false;
- const d=makeData(lists),offset=d.c.clone().applyQuaternion(p.mesh.quaternion);
- p.mesh.position.add(offset);p.body.position.vadd(new CANNON.Vec3(offset.x,offset.y,offset.z),p.body.position);
- p.mesh.geometry=d.g;p.currentD=d;p.size=d.s.toArray().map(v=>Math.max(.1,v));old.dispose();
- rebuildModelCollision(p);
- const debrisCount=Math.min(14,removed.length);
- for(let i=0;i<debrisCount;i++){const local=removed[Math.floor(i*removed.length/debrisCount)].clone().sub(d.c),world=p.mesh.localToWorld(local);spray(world,p.m,2,.35);if(i<5)dust(world,.18)}
- dirty=true;return true;
-}
-// Split broken imported sections into up to 27 smaller textured fragments.
-// Grouping uses each triangle's centroid, preserving its original material and UVs.
-function fracture(p){const g=p.mesh.geometry,a=g.attributes.position.data.array,axes=[0,1,2].sort((x,y)=>p.size[y]-p.size[x]),parts=Array.from({length:27},()=>new Map());
- g.groups.forEach(gr=>{for(let t=gr.start;t<gr.start+gr.count;t+=3){const o=t*S,bin=axes.map(axis=>{const center=(a[o+axis]+a[o+S+axis]+a[o+2*S+axis])/3,extent=Math.max(.001,p.size[axis]);return Math.max(0,Math.min(2,Math.floor((center/extent+.5)*3)))}),index=bin[0]+3*bin[1]+9*bin[2],list=bucket(parts[index],p.mesh.material[gr.materialIndex]);for(let n=o;n<o+3*S;n++)list.push(a[n])}});
- for(const m of parts){if(!m.size)continue;const d=makeData([...m]),at=d.c.clone().applyQuaternion(p.body.quaternion).add(p.body.position),q=modelPiece(d,at,{gen:1,own:true});q.body.quaternion.copy(p.body.quaternion);q.mesh.quaternion.copy(p.body.quaternion);release(q);q.body.velocity.set(rnd(-2.4,2.4),rnd(0,3),rnd(-2.4,2.4))}}
+// convert every untouched section that overlaps a sphere
+function ensure(c,r){const s=CH*VS;for(let x=Math.floor((c.x-r)/s);x<=Math.floor((c.x+r)/s);x++)for(let y=Math.floor((c.y-r)/s);y<=Math.floor((c.y+r)/s);y++)for(let z=Math.floor((c.z-r)/s);z<=Math.floor((c.z+r)/s);z++)for(const p of pending.get(x+','+y+','+z)||[])if(p.alive&&p.box.distanceToPoint(c)<=r)voxelize(p)}
+const FACES=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(n=>{const axis=n.findIndex(v=>v),u=(axis+1)%3,v=(axis+2)%3,q=[[0,0],[1,0],[1,1],[0,1]].map(([i,j])=>{const c=[0,0,0];c[axis]=n[axis]>0?1:0;c[u]=i;c[v]=j;return c});if(n[axis]<0)q.reverse();return{n,q,step:n[0]*4194304+n[1]*2048+n[2]}});
+function voxelGeometry(map,keys,c){const P=[],N=[],C=[],I=[],col=new THREE.Color();
+ for(const k of keys){const val=map.get(k),[x,y,z]=unkey(k);col.setHex(val&0xffffff);
+  for(const f of FACES)if(!map.has(k+f.step)){const b=P.length/3;for(const q of f.q){P.push((x+q[0])*VS-c.x,(y+q[1])*VS-c.y,(z+q[2])*VS-c.z);N.push(...f.n);C.push(col.r,col.g,col.b)}I.push(b,b+1,b+2,b,b+2,b+3)}}
+ const g=new THREE.BufferGeometry();for(const [n,a] of [['position',P],['normal',N],['color',C]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,3));g.setIndex(I);g.computeBoundingSphere();return g}
+// merge voxels into as few collision boxes as practical
+function addBoxes(body,keys,c,f,shrink=1){const cells=new Set();for(const k of keys){const [x,y,z]=unkey(k);cells.add(vkey(Math.floor(x/f),Math.floor(y/f),Math.floor(z/f)))}
+ const out=[],X=4194304,Y=2048;
+ for(const k of [...cells].sort((a,b)=>a-b)){if(!cells.has(k))continue;let w=1,h=1,d=1;while(cells.has(k+d))d++;
+  const row=(at,n)=>{for(let i=0;i<n;i++)if(!cells.has(at+i))return false;return true};
+  while(row(k+h*Y,d))h++;const slab=at=>{for(let j=0;j<h;j++)if(!row(at+j*Y,d))return false;return true};while(slab(k+w*X))w++;
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let l=0;l<d;l++)cells.delete(k+i*X+j*Y+l);out.push([unkey(k),[w,h,d]])}
+ if(body){const s=f*VS;for(const [a,n] of out){const half=n.map(v=>v*s/2*shrink);body.addShape(new CANNON.Box(new CANNON.Vec3(...half)),new CANNON.Vec3(a[0]*s+n[0]*s/2-c.x,a[1]*s+n[1]*s/2-c.y,a[2]*s+n[2]*s/2-c.z))}}
+ return out.length}
+function rebuildChunks(){if(!stale.size)return;
+ for(const id of stale){const [cx,cy,cz]=id.split(',').map(Number),keys=[];
+  for(let x=cx*CH;x<(cx+1)*CH;x++)for(let y=cy*CH;y<(cy+1)*CH;y++)for(let z=cz*CH;z<(cz+1)*CH;z++){const k=vkey(x,y,z);if(solid.has(k))keys.push(k)}
+  dropChunk(id);if(!keys.length)continue;
+  const c=new V(cx+.5,cy+.5,cz+.5).multiplyScalar(CH*VS),mesh=new THREE.Mesh(voxelGeometry(solid,keys,c),voxMat),body=new CANNON.Body({mass:0,material:structMat});
+  body.position.set(c.x,c.y,c.z);addBoxes(body,keys,c,2);mesh.position.copy(c);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);world.addBody(body);chunks.set(id,{mesh,body})}
+ stale.clear()}
+function dropChunk(id){const o=chunks.get(id);if(!o)return;scene.remove(o.mesh);o.mesh.geometry.dispose();world.removeBody(o.body);chunks.delete(id)}
+function clearVoxels(){for(const id of [...chunks.keys()])dropChunk(id);solid.clear();pending.clear();stale.clear();made=lost=converted=0}
+// connected groups that no longer reach the ground (world) or are now separate (loose chunk)
+function islands(map,seeds,grounded){const seen=new Map(),out=[];
+ for(const s of seeds){if(!map.has(s)||seen.has(s))continue;const id=seen.size,list=[s],stack=[s];seen.set(s,id);let held=false;
+  while(stack.length&&!held){const k=stack.pop();if(grounded){const [x,y,z]=unkey(k);if(y<=ANCHOR||list.length>MAXFLOOD){held=true;break}ensure(new V(x+.5,y+.5,z+.5).multiplyScalar(VS),VS)}
+   for(const [,step] of NEAR){const q=k+step;if(!map.has(q))continue;const was=seen.get(q);if(was===undefined){seen.set(q,id);list.push(q);stack.push(q)}else if(was!==id&&was<id){held=true}}}
+  if(!held)out.push(list)}
+ return out}
+function scoop(map,c,r){const removed=[],seeds=new Set(),R=r*1.5/VS,cx=c.x/VS,cy=c.y/VS,cz=c.z/VS;
+ for(let x=Math.floor(cx-R);x<=cx+R;x++)for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let z=Math.floor(cz-R);z<=cz+R;z++){const k=vkey(x,y,z),val=map.get(k);if(val===undefined)continue;
+  if(Math.hypot(x+.5-cx,y+.5-cy,z+.5-cz)*VS<=r*STRENGTH[val>>>24]*rnd(.85,1.1)){map.delete(k);removed.push(k)}}
+ for(const k of removed)for(const [,step] of NEAR)if(map.has(k+step))seeds.add(k+step);
+ return{removed,seeds}}
+function chips_(keys,toWorld,n){for(let i=0;i<Math.min(n,keys.length);i++){const [x,y,z]=unkey(keys[Math.random()*keys.length|0]),w=toWorld(new V(x+.5,y+.5,z+.5).multiplyScalar(VS));spray(w,'concrete',2,.6);if(i<3)dust(w,.2)}}
+function spawnChunk(map,keys,pos,quat,c0,vel,ang){
+ const mine=new Map(keys.map(k=>[k,map.get(k)])),box=new THREE.Box3();for(const k of keys){const [x,y,z]=unkey(k);box.expandByPoint(new V(x,y,z));box.expandByPoint(new V(x+1,y+1,z+1))}
+ box.min.multiplyScalar(VS);box.max.multiplyScalar(VS);const c=box.getCenter(new V()),at=c.clone().sub(c0).applyQuaternion(quat).add(pos);
+ if(keys.length<20){chips_(keys,v=>v.sub(c0).applyQuaternion(quat).add(pos),6);return}
+ let f=2;while(f<32&&addBoxes(null,keys,c,f)>20)f*=2;
+ const body=new CANNON.Body({mass:Math.min(160,Math.max(1,keys.length*.02)),material:structMat,position:new CANNON.Vec3(at.x,at.y,at.z)});addBoxes(body,keys,c,f,.9);
+ body.quaternion.set(quat.x,quat.y,quat.z,quat.w);if(vel)body.velocity.copy(vel);if(ang)body.angularVelocity.copy(ang);body.sleepSpeedLimit=.25;body.sleepTimeLimit=.8;world.addBody(body);
+ const mesh=new THREE.Mesh(voxelGeometry(mine,keys,c),voxMat);mesh.position.copy(at);mesh.quaternion.copy(quat);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
+ const p={body,mesh,vox:mine,c,m:'concrete',own:true,alive:true,fixed:false,n:new Set(),mass:body.mass,size:box.getSize(new V()).toArray()};pieces.push(p);debris.push(p);
+ let last=0;body.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal()),t=performance.now();if(v>2.5&&t-last>250){last=t;const k=e.contact,hit=k.bi.position.vadd(k.ri,new CANNON.Vec3());impacts.push({p,v,other:k.bi===body?k.bj:k.bi,hit})}});
+ while(debris.length>debrisLimit)remove(debris.shift())}
+function carveWorld(at,r){ensure(at,r*1.5+VS);const {removed,seeds}=scoop(solid,at,r);if(!removed.length)return;
+ lost+=removed.length;for(const k of removed)touch(...unkey(k));chips_(removed,v=>v,Math.min(14,2+removed.length/20));
+ const loose=islands(solid,seeds,true),zero=new V(),none=new THREE.Quaternion();
+ for(const list of loose){spawnChunk(solid,list,zero,none,zero);for(const k of list){solid.delete(k);touch(...unkey(k))}lost+=list.length}
+ if(loose.some(l=>l.length>400)){noise(.65,.18,160);showToast('Structure collapsing')}
+ rebuildChunks()}
+function carveChunk(p,at,r){const q=p.mesh.quaternion.clone(),pos=p.mesh.position.clone(),local=at.clone().sub(pos).applyQuaternion(q.clone().invert()).add(p.c);
+ const {removed}=scoop(p.vox,local,r);if(!removed.length)return false;
+ chips_(removed,v=>v.sub(p.c).applyQuaternion(q).add(pos),6);
+ const parts=islands(p.vox,[...p.vox.keys()],false),i=debris.indexOf(p);if(i>=0)debris.splice(i,1);remove(p);
+ for(const list of parts)spawnChunk(p.vox,list,pos,q,p.c,p.body.velocity,p.body.angularVelocity);return true}
+const blast=(at,r)=>{carveWorld(at,r);for(const p of [...debris])if(p.alive&&p.vox&&p.mesh.position.distanceTo(at)<r+Math.hypot(...p.size)/2)carveChunk(p,at,r)};
 let street=null;
 function buildModel(){if(street?.userData.from!==model){if(street)scene.remove(street);street=null;const d=model.ground;if(d){street=new THREE.Mesh(d.g,d.mats);street.position.copy(d.c);street.receiveShadow=true;street.userData.from=model;scene.add(street)}}
  puddles.position.y=.06;
  const list=model.list.map(d=>{const p=modelPiece(d,d.c,{});p.anchored=d.b.min.y<1;p.b=d.b.clone().expandByScalar(.3);return p});
- list.forEach((p,i)=>{for(let j=i+1;j<list.length;j++)if(p.b.intersectsBox(list[j].b))link(p,list[j])});
+ list.forEach(index);list.forEach((p,i)=>{for(let j=i+1;j<list.length;j++)if(p.b.intersectsBox(list[j].b))link(p,list[j])});
  // floating details (signs, wires) with no path to the ground hold themselves up until hit
  const seen=new Set(),grow=p=>{const st=[p];seen.add(p);while(st.length)for(const q of st.pop().n)if(!seen.has(q)){seen.add(q);st.push(q)}};
  list.filter(p=>p.anchored).forEach(grow);for(const p of list)if(!seen.has(p)){p.anchored=true;grow(p)}
@@ -505,8 +453,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  camera.position.set(player.position.x,player.position.y+PLAYER_EYE,player.position.z);camera.rotation.set(pitch+rnd(-shake,shake)*.12,yaw+rnd(-shake,shake)*.12,rnd(-shake,shake)*.15,'YXZ');updateFx(dt);
  if(firing&&selected==='rifle')fire();kick*=.85;flash.intensity*=.6;gun.position.set(.22,-.17,-.28+kick);
  for(const p of debris)if(p.alive){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}
- updateProjectiles(dt);if(dirty)stability();
- frames++;time+=dt;if(time>=.5){$('#fps').textContent=Math.round(frames/time);frames=time=0;$('#debris').textContent=debris.length;$('#integrity').textContent=Math.round(pieces.filter(p=>p.fixed).length/total*100)+'%'}
+ updateProjectiles(dt);
+ frames++;time+=dt;if(time>=.5){$('#fps').textContent=Math.round(frames/time);frames=time=0;$('#debris').textContent=debris.length;$('#integrity').textContent=Math.max(0,Math.round((total-converted*(made?lost/made:0))/total*100))+'%'}
  puddles.material.uniforms.time.value=clock.elapsedTime;quality?composer.render():renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
